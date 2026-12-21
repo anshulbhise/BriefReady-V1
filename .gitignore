@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep .env.example committed)
+.env*
+!.env.example
+
+# Build outputs
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Vercel
+.vercel/
+
+# Test and coverage outputs
+coverage/
+
+# Logs
+npm-debug.log*
+*.log
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

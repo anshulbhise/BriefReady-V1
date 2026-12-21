@@ -1,0 +1,183 @@
+import { AnalyzeRequestSchema, MAX_BODY_BYTES } from '../shared/schemas';
+import { getServerEnv, ServerConfigError } from './_lib/env';
+import { createGeminiAnalyzer, type AiAnalyzer } from './_lib/gemini';
+import { isSameOriginRequest, jsonResponse } from './_lib/http';
+import { normaliseRequest } from './_lib/normalise';
+import { createRateLimiter, extractClientIp, type RateLimiter } from './_lib/rateLimit';
+import { runRulesEngine } from './_lib/rules';
+import { validateAndMergeAnalysis } from './_lib/validator';
+
+const defaultRateLimiter = createRateLimiter({ perMinuteLimit: 10, perDayLimit: 100 });
+
+export interface AnalyzeHandlerDependencies {
+  readonly analyzer?: AiAnalyzer;
+  readonly rateLimiter?: RateLimiter;
+}
+
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super('Payload too large.');
+    this.name = 'PayloadTooLargeError';
+  }
+}
+
+function isJsonContentType(headerValue: string | null): boolean {
+  if (headerValue === null) {
+    return false;
+  }
+  const mediaType = headerValue.split(';')[0]?.trim().toLowerCase();
+  return mediaType === 'application/json';
+}
+
+async function readBodyWithLimit(request: Request, maxBytes: number): Promise<string> {
+  const declaredLength = request.headers.get('content-length');
+  if (declaredLength !== null) {
+    const parsedLength = Number(declaredLength);
+    if (Number.isFinite(parsedLength) && parsedLength > maxBytes) {
+      throw new PayloadTooLargeError();
+    }
+  }
+
+  if (request.body === null) {
+    return '';
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        throw new PayloadTooLargeError();
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  return new TextDecoder('utf-8', { fatal: false }).decode(combined);
+}
+
+function methodNotAllowed(): Response {
+  return jsonResponse({ error: 'Method not allowed.' }, 405, { Allow: 'POST' });
+}
+
+/**
+ * Factory for dependency injection in tests and fixture scripts.
+ * The exported POST handler always uses the real Gemini client; there is no
+ * environment flag, query parameter, or header switch to enable mocks in production.
+ */
+export function createAnalyzeHandler(deps: AnalyzeHandlerDependencies = {}) {
+  const rateLimiter = deps.rateLimiter ?? defaultRateLimiter;
+
+  return async function handleAnalyze(request: Request): Promise<Response> {
+    if (request.method.toUpperCase() !== 'POST') {
+      return methodNotAllowed();
+    }
+
+    if (!isSameOriginRequest(request)) {
+      return jsonResponse({ error: 'Forbidden.' }, 403);
+    }
+
+    const clientIp = extractClientIp(request);
+    const limitResult = rateLimiter.check(clientIp);
+    if (!limitResult.allowed) {
+      return jsonResponse({ error: 'Too many requests. Please try again later.' }, 429, {
+        'Retry-After': String(limitResult.retryAfterSeconds),
+      });
+    }
+
+    if (!isJsonContentType(request.headers.get('content-type'))) {
+      return jsonResponse({ error: 'Content-Type must be application/json.' }, 415);
+    }
+
+    let rawBody: string;
+    try {
+      rawBody = await readBodyWithLimit(request, MAX_BODY_BYTES);
+    } catch (error) {
+      if (error instanceof PayloadTooLargeError) {
+        return jsonResponse({ error: 'Request body is too large.' }, 413);
+      }
+      return jsonResponse({ error: 'Unable to read request body.' }, 400);
+    }
+
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(rawBody) as unknown;
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON body.' }, 400);
+    }
+
+    const parsedBody = AnalyzeRequestSchema.safeParse(parsedJson);
+    if (!parsedBody.success) {
+      return jsonResponse({ error: 'Invalid request payload.' }, 400);
+    }
+
+    let analyzer: AiAnalyzer;
+    if (deps.analyzer) {
+      analyzer = deps.analyzer;
+    } else {
+      try {
+        const env = getServerEnv();
+        analyzer = createGeminiAnalyzer({
+          apiKey: env.GEMINI_API_KEY,
+          model: env.GEMINI_MODEL,
+        });
+      } catch (error) {
+        if (error instanceof ServerConfigError) {
+          return jsonResponse({ error: 'Service unavailable.' }, 503);
+        }
+        return jsonResponse({ error: 'Internal server error.' }, 500);
+      }
+    }
+
+    const original = parsedBody.data.request;
+    const normalised = normaliseRequest(original);
+    const rulesItems = runRulesEngine(original);
+
+    let aiRaw: unknown;
+    let aiAvailable: boolean;
+    try {
+      aiRaw = await analyzer.analyze({
+        request: normalised,
+        audience: parsedBody.data.audience,
+      });
+      aiAvailable = true;
+    } catch {
+      aiRaw = null;
+      aiAvailable = false;
+    }
+
+    const result = validateAndMergeAnalysis({
+      original,
+      rulesItems,
+      aiRaw,
+      aiAvailable,
+    });
+
+    return jsonResponse(result, 200);
+  };
+}
+
+export const POST = createAnalyzeHandler();
+export const GET = methodNotAllowed;
+export const PUT = methodNotAllowed;
+export const PATCH = methodNotAllowed;
+export const DELETE = methodNotAllowed;
+export const OPTIONS = methodNotAllowed;
+export const HEAD = methodNotAllowed;

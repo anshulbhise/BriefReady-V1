@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+.vercel
+.agents
+package-lock.json
+PROJECT_RULES.md
+*.md

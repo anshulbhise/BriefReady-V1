@@ -1,0 +1,119 @@
+@import 'tailwindcss' source(none);
+@import './tokens.css';
+
+@source '..';
+@source '../../index.html';
+
+@theme inline {
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface);
+  --color-surface-subtle: var(--color-surface-subtle);
+  --color-ink: var(--color-ink);
+  --color-ink-secondary: var(--color-ink-secondary);
+  --color-ink-muted: var(--color-ink-muted);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
+
+  --color-brand: var(--color-brand);
+  --color-brand-ink: var(--color-brand-ink);
+  --color-accent: var(--color-accent);
+  --color-accent-ink: var(--color-accent-ink);
+  --color-accent-text: var(--color-accent-text);
+  --color-accent-surface: var(--color-accent-surface);
+  --color-focus: var(--color-focus);
+
+  --color-confirmed: var(--color-confirmed);
+  --color-confirmed-text: var(--color-confirmed-text);
+  --color-confirmed-bg: var(--color-confirmed-bg);
+  --color-confirmed-border: var(--color-confirmed-border);
+
+  --color-unclear: var(--color-unclear);
+  --color-unclear-text: var(--color-unclear-text);
+  --color-unclear-bg: var(--color-unclear-bg);
+  --color-unclear-border: var(--color-unclear-border);
+
+  --color-missing: var(--color-missing);
+  --color-missing-text: var(--color-missing-text);
+  --color-missing-bg: var(--color-missing-bg);
+  --color-missing-border: var(--color-missing-border);
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink-secondary);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: var(--leading-normal);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-width: 320px;
+    min-height: 100dvh;
+    margin: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-ink-secondary);
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  select {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: var(--space-2);
+  z-index: 50;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-brand);
+  color: var(--color-brand-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  left: var(--space-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
