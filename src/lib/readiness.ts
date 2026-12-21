@@ -12,8 +12,8 @@ export const PHASE_RULES: readonly PhaseRule[] = [
   {
     id: 'discovery',
     name: 'Discovery',
-    decisionIds: ['target_audience', 'budget_payment', 'deadline', 'decision_maker'],
-    categories: ['budget', 'date', 'other'],
+    decisionIds: ['target_audience', 'budget_payment', 'decision_maker'],
+    categories: ['budget', 'other'],
   },
   {
     id: 'content',
@@ -49,11 +49,7 @@ export const PHASE_RULES: readonly PhaseRule[] = [
 
 function itemMatchesPhase(item: EditableReviewItem, rule: PhaseRule): boolean {
   if (item.decisionId !== null) {
-    if (rule.decisionIds.includes(item.decisionId)) {
-      return true;
-    }
-    // Keep deadline attached to both Discovery and Delivery even if mapped via decisionId.
-    return false;
+    return rule.decisionIds.includes(item.decisionId);
   }
   return rule.categories.includes(item.category);
 }

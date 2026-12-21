@@ -78,7 +78,7 @@ describe('calculateReadiness', () => {
         title: 'Deadline missing',
       }),
     ]);
-    expect(blocked.find((p) => p.id === 'discovery')?.status).toBe('blocked');
+    expect(blocked.find((p) => p.id === 'discovery')?.status).toBe('ready');
     expect(blocked.find((p) => p.id === 'delivery')?.status).toBe('blocked');
 
     const resolved = calculateReadiness([
@@ -97,7 +97,7 @@ describe('calculateReadiness', () => {
     expect(resolved.find((p) => p.id === 'delivery')?.status).toBe('ready');
   });
 
-  it('maps date category items without decisionId to Delivery as well as Discovery', () => {
+  it('maps date category items without decisionId to Delivery only (not Discovery)', () => {
     const phases = calculateReadiness([
       makeItem({
         id: 'd1',
@@ -110,7 +110,7 @@ describe('calculateReadiness', () => {
         title: 'Unclear term: "ASAP"',
       }),
     ]);
-    expect(phases.find((p) => p.id === 'discovery')?.status).toBe('blocked');
+    expect(phases.find((p) => p.id === 'discovery')?.status).toBe('ready');
     expect(phases.find((p) => p.id === 'delivery')?.status).toBe('blocked');
     expect(phases.find((p) => p.id === 'delivery')?.blockers.map((b) => b.id)).toEqual(['d1']);
   });
@@ -131,7 +131,7 @@ describe('calculateReadiness', () => {
       ],
       false,
     );
-    expect(phases.find((p) => p.id === 'discovery')?.status).toBe('blocked');
+    expect(phases.find((p) => p.id === 'discovery')?.status).toBe('not_assessed');
     expect(phases.find((p) => p.id === 'delivery')?.status).toBe('blocked');
     expect(phases.find((p) => p.id === 'content')?.status).toBe('not_assessed');
     expect(phases.find((p) => p.id === 'build')?.status).toBe('not_assessed');

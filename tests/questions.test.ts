@@ -1,5 +1,12 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { formatQuestionsText, generateQuestions } from '../src/lib/questions';
+import { QuestionsPanel } from '../src/components/QuestionsPanel';
+import {
+  formatQuestionsText,
+  generateQuestions,
+  selectVisibleQuestions,
+} from '../src/lib/questions';
 import type { EditableReviewItem } from '../src/lib/types';
 
 function makeItem(overrides: Partial<EditableReviewItem> & { id: string }): EditableReviewItem {
@@ -87,5 +94,50 @@ describe('generateQuestions', () => {
     expect(text).toContain('Blocker\n-');
     expect(text).toContain('Important\n-');
     expect(text).toContain('Nice to have\n-');
+  });
+
+  it('caps collapsed questions to at most 3 Blocker and 3 Important and shows toggle + copy count', () => {
+    const manyItems: EditableReviewItem[] = [
+      makeItem({ id: 'b1', decisionId: 'pages_screens', category: 'deliverable', title: 'B1' }),
+      makeItem({ id: 'b2', decisionId: 'core_features', category: 'feature', title: 'B2' }),
+      makeItem({ id: 'b3', decisionId: 'deadline', category: 'date', title: 'B3' }),
+      makeItem({ id: 'b4', decisionId: 'budget_payment', category: 'budget', title: 'B4' }),
+      makeItem({ id: 'b5', decisionId: 'content_provider', category: 'content', title: 'B5' }),
+      makeItem({ id: 'i1', decisionId: 'design_direction', category: 'design', title: 'I1' }),
+      makeItem({ id: 'i2', decisionId: 'definition_of_done', category: 'constraint', title: 'I2' }),
+      makeItem({
+        id: 'i3',
+        decisionId: 'platform_tech_constraints',
+        category: 'technical',
+        title: 'I3',
+      }),
+      makeItem({ id: 'i4', decisionId: 'integrations', category: 'technical', title: 'I4' }),
+      makeItem({ id: 'n1', decisionId: 'revision_rounds', category: 'constraint', title: 'N1' }),
+    ];
+
+    const all = generateQuestions(manyItems, 'client');
+    expect(all).toHaveLength(10);
+
+    const collapsed = selectVisibleQuestions(all, false);
+    expect(collapsed).toHaveLength(6);
+    expect(collapsed.filter((q) => q.priority === 'blocker')).toHaveLength(3);
+    expect(collapsed.filter((q) => q.priority === 'important')).toHaveLength(3);
+    expect(collapsed.filter((q) => q.priority === 'nice_to_have')).toHaveLength(0);
+    expect(selectVisibleQuestions(all, true)).toHaveLength(10);
+
+    const html = renderToStaticMarkup(
+      createElement(QuestionsPanel, {
+        questions: all,
+        audiencePreset: 'client',
+        onUpdateQuestion: () => undefined,
+        onMoveQuestion: () => undefined,
+      }),
+    );
+
+    expect(html).toContain('Copy 6 questions');
+    expect(html).toContain('Show all 10 questions');
+    expect(html).toContain('Blocker (3 of 5)');
+    expect(html).toContain('Important (3 of 4)');
+    expect(html).not.toContain('Nice to have (');
   });
 });

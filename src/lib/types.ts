@@ -78,3 +78,17 @@ export const STATUS_LABELS: Readonly<Record<ReviewItem['label'], string>> = {
   unclear: 'Unclear',
   missing: 'Missing',
 };
+
+export type SourceTagLabel = 'From request' | 'Added by you' | 'Not stated';
+
+export function getSourceTagLabel(
+  item: Pick<EditableReviewItem, 'label' | 'source' | 'quote'>,
+): SourceTagLabel {
+  if (item.source === 'user') {
+    return 'Added by you';
+  }
+  if (item.label === 'missing' || item.quote === null || item.quote.trim().length === 0) {
+    return 'Not stated';
+  }
+  return 'From request';
+}

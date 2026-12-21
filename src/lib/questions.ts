@@ -259,6 +259,27 @@ const PRIORITY_HEADINGS: readonly {
   { priority: 'nice_to_have', label: 'Nice to have' },
 ];
 
+const DEFAULT_BLOCKER_LIMIT = 3;
+const DEFAULT_IMPORTANT_LIMIT = 3;
+
+export function selectVisibleQuestions(
+  questions: readonly QuestionItem[],
+  expanded: boolean,
+): QuestionItem[] {
+  if (expanded) {
+    return [...questions];
+  }
+
+  const blockers = questions
+    .filter((q) => q.priority === 'blocker')
+    .slice(0, DEFAULT_BLOCKER_LIMIT);
+  const important = questions
+    .filter((q) => q.priority === 'important')
+    .slice(0, DEFAULT_IMPORTANT_LIMIT);
+
+  return [...blockers, ...important];
+}
+
 export function formatQuestionsText(questions: readonly QuestionItem[]): string {
   const lines: string[] = [];
 

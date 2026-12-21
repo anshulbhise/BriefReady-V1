@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { copyTextToClipboard } from '../lib/clipboard';
-import { formatQuestionsText } from '../lib/questions';
+import { formatQuestionsText, selectVisibleQuestions } from '../lib/questions';
 import type { AudiencePreset, QuestionItem, QuestionPriority } from '../lib/types';
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, CopyIcon } from './Icons';
 
@@ -47,6 +47,7 @@ export function QuestionsPanel({
   onMoveQuestion,
 }: QuestionsPanelProps) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [showAll, setShowAll] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -57,13 +58,28 @@ export function QuestionsPanel({
     };
   }, []);
 
+  const visibleQuestions = useMemo(
+    () => selectVisibleQuestions(questions, showAll),
+    [questions, showAll],
+  );
+
+  const hasOverflow = useMemo(
+    () => selectVisibleQuestions(questions, false).length < questions.length,
+    [questions],
+  );
+  const copyCount = visibleQuestions.length;
+  const copyLabel =
+    copyState === 'copied'
+      ? 'Copied'
+      : `Copy ${copyCount} ${copyCount === 1 ? 'question' : 'questions'}`;
+
   const activeToneKey =
     audiencePreset === 'client' || audiencePreset === 'teammate' || audiencePreset === 'manager'
       ? audiencePreset
       : 'neutral';
 
   async function handleCopyQuestions() {
-    const formatted = formatQuestionsText(questions);
+    const formatted = formatQuestionsText(visibleQuestions);
     const ok = await copyTextToClipboard(formatted);
     setCopyState(ok ? 'copied' : 'failed');
     if (copyTimerRef.current !== null) {
@@ -91,7 +107,7 @@ export function QuestionsPanel({
         <button
           type="button"
           onClick={handleCopyQuestions}
-          disabled={questions.length === 0}
+          disabled={copyCount === 0}
           className="btn-primary inline-flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {copyState === 'copied' ? (
@@ -99,13 +115,13 @@ export function QuestionsPanel({
           ) : (
             <CopyIcon className="h-4 w-4 shrink-0" />
           )}
-          <span>{copyState === 'copied' ? 'Copied' : 'Copy questions'}</span>
+          <span>{copyLabel}</span>
         </button>
       </div>
 
       <span role="status" aria-live="polite" className="sr-only">
         {copyState === 'copied'
-          ? 'Questions copied to clipboard.'
+          ? `${copyCount} ${copyCount === 1 ? 'question' : 'questions'} copied to clipboard.`
           : copyState === 'failed'
             ? 'Could not copy automatically. Copy the questions manually.'
             : ''}
@@ -124,15 +140,21 @@ export function QuestionsPanel({
       ) : (
         <div className="mt-5 space-y-6">
           {PRIORITY_GROUPS.map((group) => {
-            const groupItems = questions.filter((q) => q.priority === group.priority);
+            const totalInGroup = questions.filter((q) => q.priority === group.priority).length;
+            const groupItems = visibleQuestions.filter((q) => q.priority === group.priority);
             if (groupItems.length === 0) {
               return null;
             }
+            const countLabel =
+              groupItems.length < totalInGroup
+                ? `${groupItems.length} of ${totalInGroup}`
+                : String(totalInGroup);
+
             return (
               <div key={group.priority}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2">
                   <h3 className="text-sm font-semibold text-ink">
-                    {group.title} ({groupItems.length})
+                    {group.title} ({countLabel})
                   </h3>
                   <p className="text-xs text-ink-muted">{group.description}</p>
                 </div>
@@ -182,6 +204,19 @@ export function QuestionsPanel({
               </div>
             );
           })}
+
+          {hasOverflow && (
+            <div className="pt-1">
+              <button
+                type="button"
+                aria-expanded={showAll}
+                onClick={() => setShowAll((prev) => !prev)}
+                className="btn-secondary"
+              >
+                {showAll ? 'Show fewer questions' : `Show all ${questions.length} questions`}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>

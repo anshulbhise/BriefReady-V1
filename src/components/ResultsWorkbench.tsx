@@ -9,7 +9,12 @@ import {
   type ReviewItem,
 } from '../../shared/schemas';
 import { buildTextSegments } from '../lib/highlights';
-import { CATEGORY_LABELS, STATUS_LABELS, type EditableReviewItem } from '../lib/types';
+import {
+  CATEGORY_LABELS,
+  getSourceTagLabel,
+  STATUS_LABELS,
+  type EditableReviewItem,
+} from '../lib/types';
 import {
   AlertTriangleIcon,
   CheckCircleIcon,
@@ -654,9 +659,20 @@ export function ResultsWorkbench({
                       <span className="rounded-[var(--radius-sm)] border border-border bg-surface-subtle px-2 py-0.5 text-xs text-ink-secondary">
                         {CATEGORY_LABELS[item.category]}
                       </span>
-                      <span className="rounded-[var(--radius-sm)] border border-border px-2 py-0.5 text-xs text-ink-muted">
-                        {item.source === 'request' ? 'From request' : 'Added by you'}
-                      </span>
+                      {(() => {
+                        const sourceTag = getSourceTagLabel(item);
+                        const sourceStyle =
+                          sourceTag === 'Not stated'
+                            ? 'border-border bg-surface-subtle text-ink-muted'
+                            : 'border-border text-ink-muted';
+                        return (
+                          <span
+                            className={`rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs ${sourceStyle}`}
+                          >
+                            {sourceTag}
+                          </span>
+                        );
+                      })()}
                       {item.edited && (
                         <span className="rounded-[var(--radius-sm)] border border-accent-text/40 bg-accent-surface px-2 py-0.5 text-xs font-medium text-accent-text">
                           Edited
