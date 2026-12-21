@@ -197,50 +197,52 @@ export function RequestInput({
           )}
         </div>
 
-        <fieldset className="rounded-[var(--radius-lg)] border border-border bg-surface-subtle p-4 sm:p-5">
-          <legend className="px-1 text-sm font-medium text-ink">
+        <fieldset className="min-w-0">
+          <legend className="mb-2 text-sm font-medium text-ink">
             Who is this for, and what do you need from them? (Optional)
           </legend>
-          <p className="text-xs text-ink-muted">
-            Adjusts the tone of suggested questions only. Never adds facts to the brief.
-          </p>
+          <div className="rounded-[var(--radius-lg)] border border-border bg-surface-subtle p-4 sm:p-5">
+            <p className="text-xs text-ink-muted">
+              Adjusts the tone of suggested questions only. Never adds facts to the brief.
+            </p>
 
-          <div className="mt-3 flex flex-wrap gap-2">
-            {AUDIENCE_CHIPS.map((chip) => {
-              const selected = audiencePreset === chip.id;
-              return (
-                <button
-                  key={chip.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => onAudiencePresetChange(selected ? null : chip.id)}
-                  className={`chip-btn whitespace-nowrap ${
-                    selected
-                      ? 'border-primary bg-primary text-primary-ink'
-                      : 'border-border-control bg-surface text-ink hover:border-border-strong hover:bg-canvas'
-                  }`}
-                >
-                  {chip.label}
-                </button>
-              );
-            })}
-          </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {AUDIENCE_CHIPS.map((chip) => {
+                const selected = audiencePreset === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => onAudiencePresetChange(selected ? null : chip.id)}
+                    className={`chip-btn whitespace-nowrap ${
+                      selected
+                        ? 'border-primary bg-primary text-primary-ink'
+                        : 'border-border-control bg-surface text-ink hover:border-border-strong hover:bg-canvas'
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="mt-3">
-            <label htmlFor="audience-note" className="sr-only">
-              Short note about what you need from them
-            </label>
-            <input
-              id="audience-note"
-              name="audiencePurpose"
-              type="text"
-              autoComplete="off"
-              maxLength={MAX_AUDIENCE_PURPOSE_CHARS}
-              value={audienceNote}
-              onChange={(event) => onAudienceNoteChange(event.target.value)}
-              placeholder="For example: confirm scope and target launch date…"
-              className="field-control"
-            />
+            <div className="mt-3">
+              <label htmlFor="audience-note" className="sr-only">
+                Short note about what you need from them
+              </label>
+              <input
+                id="audience-note"
+                name="audiencePurpose"
+                type="text"
+                autoComplete="off"
+                maxLength={MAX_AUDIENCE_PURPOSE_CHARS}
+                value={audienceNote}
+                onChange={(event) => onAudienceNoteChange(event.target.value)}
+                placeholder="For example: confirm scope and target launch date…"
+                className="field-control"
+              />
+            </div>
           </div>
         </fieldset>
 
