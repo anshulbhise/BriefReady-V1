@@ -183,7 +183,7 @@ export function QuestionsPanel({
                         </label>
                         <textarea
                           id={`question-${question.id}`}
-                          rows={2}
+                          rows={3}
                           value={question.text}
                           onChange={(event) => onUpdateQuestion(question.id, event.target.value)}
                           className="field-control resize-y leading-relaxed"

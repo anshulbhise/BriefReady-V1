@@ -390,7 +390,7 @@ export function ResultsWorkbench({
           className={`filter-pill ${
             filter === 'confirmed'
               ? 'border-confirmed bg-confirmed-bg text-confirmed-text ring-1 ring-confirmed'
-              : 'border-confirmed-border bg-surface text-confirmed-text hover:bg-confirmed-bg'
+              : 'border-confirmed bg-surface text-confirmed-text hover:bg-confirmed-bg'
           }`}
         >
           <CheckCircleIcon className="h-4 w-4 shrink-0" />
@@ -405,7 +405,7 @@ export function ResultsWorkbench({
           className={`filter-pill ${
             filter === 'unclear'
               ? 'border-unclear bg-unclear-bg text-unclear-text ring-1 ring-unclear'
-              : 'border-unclear-border bg-surface text-unclear-text hover:bg-unclear-bg'
+              : 'border-unclear bg-surface text-unclear-text hover:bg-unclear-bg'
           }`}
         >
           <AlertTriangleIcon className="h-4 w-4 shrink-0" />
@@ -420,7 +420,7 @@ export function ResultsWorkbench({
           className={`filter-pill ${
             filter === 'missing'
               ? 'border-missing bg-missing-bg text-missing-text ring-1 ring-missing'
-              : 'border-missing-border bg-surface text-missing-text hover:bg-missing-bg'
+              : 'border-missing bg-surface text-missing-text hover:bg-missing-bg'
           }`}
         >
           <HelpCircleIcon className="h-4 w-4 shrink-0" />
