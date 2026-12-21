@@ -25,6 +25,7 @@ export const AI_FAILURE_CODES = [
   'blocked_response',
   'invalid_json',
   'network',
+  'provider_unavailable',
   'unknown',
 ] as const;
 export const AI_STATUS_CODES = ['ok', ...AI_FAILURE_CODES] as const;

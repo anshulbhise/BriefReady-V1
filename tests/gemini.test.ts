@@ -56,10 +56,26 @@ describe('createGeminiAnalyzer', () => {
     const analyzer5xx = createGeminiAnalyzer({
       apiKey: 'dummy',
       model: 'gemini-3.8-flash',
+      retryDelayMs: 0,
       generate: retry5xx,
     });
     await analyzer5xx.analyze({ request: 'Build a site.' });
     expect(retry5xx).toHaveBeenCalledTimes(2);
+
+    const persistent503 = vi
+      .fn()
+      .mockRejectedValue(new ApiError({ message: 'Unavailable', status: 503 }));
+    const analyzerPersistent = createGeminiAnalyzer({
+      apiKey: 'dummy',
+      model: 'gemini-3.8-flash',
+      retryDelayMs: 0,
+      generate: persistent503,
+    });
+    await expect(analyzerPersistent.analyze({ request: 'Build a site.' })).rejects.toMatchObject({
+      code: 'provider_unavailable',
+      httpStatus: 503,
+    });
+    expect(persistent503).toHaveBeenCalledTimes(3);
 
     const fail4xx = vi
       .fn()
@@ -120,6 +136,10 @@ describe('createGeminiAnalyzer', () => {
     expect(classifyAiError(new TypeError('fetch failed'))).toEqual({
       code: 'network',
       httpStatus: null,
+    });
+    expect(classifyAiError(new ApiError({ message: 'Unavailable', status: 503 }))).toEqual({
+      code: 'provider_unavailable',
+      httpStatus: 503,
     });
     expect(classifyAiError(new Error('weird failure'))).toEqual({
       code: 'unknown',

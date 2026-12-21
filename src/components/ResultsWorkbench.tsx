@@ -63,6 +63,8 @@ const AI_STATUS_MESSAGES: Readonly<Record<AiStatusCode, string>> = {
   blocked_response: 'The AI provider blocked the response for this request.',
   invalid_json: 'The AI provider returned an unreadable response.',
   network: 'Could not reach the AI provider over the network.',
+  provider_unavailable:
+    'The AI provider is temporarily overloaded or unavailable. Try again shortly.',
   unknown: 'The AI check failed for an unknown reason.',
 };
 

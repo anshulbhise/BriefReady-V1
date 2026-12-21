@@ -26,6 +26,7 @@ export interface GeminiClientOptions {
   readonly apiKey: string;
   readonly model: string;
   readonly timeoutMs?: number;
+  readonly retryDelayMs?: number;
   readonly generate?: (params: {
     model: string;
     contents: string;
@@ -38,6 +39,10 @@ export interface GeminiClientOptions {
 }
 
 const DEFAULT_TIMEOUT_MS = 20_000;
+const DEFAULT_RETRY_DELAY_MS = 1_500;
+const MAX_TOTAL_RETRY_WINDOW_MS = 45_000;
+const MAX_SERVER_ERROR_RETRIES = 2;
+const MAX_INVALID_JSON_RETRIES = 1;
 const REQUEST_OPEN_TAG = '<untrusted_project_request>';
 const REQUEST_CLOSE_TAG = '</untrusted_project_request>';
 const AUDIENCE_OPEN_TAG = '<untrusted_audience_context>';
@@ -248,6 +253,9 @@ export function classifyAiError(error: unknown): {
         return { code: 'model_not_found', httpStatus: status };
       }
     }
+    if (status >= 500 && status <= 599) {
+      return { code: 'provider_unavailable', httpStatus: status };
+    }
     return { code: 'unknown', httpStatus: status };
   }
 
@@ -295,6 +303,7 @@ export function createGeminiAnalyzer(options: GeminiClientOptions): AiAnalyzer {
   }
 
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const retryDelayMs = options.retryDelayMs ?? DEFAULT_RETRY_DELAY_MS;
   const sdkGenerate =
     options.generate ??
     (() => {
@@ -368,24 +377,38 @@ export function createGeminiAnalyzer(options: GeminiClientOptions): AiAnalyzer {
   return {
     async analyze(input: AiAnalysisInput): Promise<unknown> {
       const contents = buildUntrustedUserPrompt(input);
-      let lastError: unknown;
+      const startedAt = Date.now();
+      let serverErrorRetries = 0;
+      let invalidJsonRetries = 0;
 
-      for (let attempt = 0; attempt < 2; attempt += 1) {
+      while (true) {
         try {
           return await callOnce(contents);
         } catch (error) {
-          lastError = error;
           const isInvalidJson = error instanceof AiFailureError && error.code === 'invalid_json';
-          const canRetry = isInvalidJson || isRetryableServerError(error);
-          if (!canRetry || attempt === 1) {
-            const classified = classifyAiError(error);
-            throw new AiFailureError(classified.code, classified.httpStatus);
+          const isServerError = isRetryableServerError(error);
+
+          if (isInvalidJson && invalidJsonRetries < MAX_INVALID_JSON_RETRIES) {
+            invalidJsonRetries += 1;
+            continue;
           }
+
+          if (isServerError && serverErrorRetries < MAX_SERVER_ERROR_RETRIES) {
+            const delayMs = retryDelayMs * 2 ** serverErrorRetries;
+            const remainingBudgetMs = MAX_TOTAL_RETRY_WINDOW_MS - (Date.now() - startedAt);
+            if (remainingBudgetMs > delayMs) {
+              serverErrorRetries += 1;
+              if (delayMs > 0) {
+                await new Promise((resolve) => setTimeout(resolve, delayMs));
+              }
+              continue;
+            }
+          }
+
+          const classified = classifyAiError(error);
+          throw new AiFailureError(classified.code, classified.httpStatus);
         }
       }
-
-      const classified = classifyAiError(lastError);
-      throw new AiFailureError(classified.code, classified.httpStatus);
     },
   };
 }
