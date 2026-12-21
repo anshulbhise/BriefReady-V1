@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { copyTextToClipboard } from '../lib/clipboard';
 import type { GeneratedBrief } from '../lib/types';
 import { CheckIcon, CopyIcon, ResetIcon } from './Icons';
@@ -23,11 +23,23 @@ export function BriefAndChecklist({
   onToggleChecklistItem,
 }: BriefAndChecklistProps) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   async function handleCopyBrief() {
     const ok = await copyTextToClipboard(briefText);
     setCopyState(ok ? 'copied' : 'failed');
-    window.setTimeout(() => setCopyState('idle'), 2500);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => setCopyState('idle'), 2500);
   }
 
   return (

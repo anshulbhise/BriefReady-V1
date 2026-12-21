@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import type { AnalyzeRequest, AnalyzeResponse } from '../shared/schemas';
+import type { AnalyzeRequest, AnalyzeResponse, ReviewItem } from '../shared/schemas';
 import { BriefAndChecklist } from './components/BriefAndChecklist';
 import { ShieldIcon } from './components/Icons';
 import { QuestionsPanel } from './components/QuestionsPanel';
@@ -74,7 +74,9 @@ export function App() {
   const [analysedRequest, setAnalysedRequest] = useState<string | null>(null);
   const [meta, setMeta] = useState<AnalyzeResponse['meta'] | null>(null);
   const [items, setItems] = useState<EditableReviewItem[]>([]);
+  const [filter, setFilter] = useState<'all' | ReviewItem['label']>('all');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
+  const [focusSignal, setFocusSignal] = useState(0);
 
   const [manualBriefText, setManualBriefText] = useState<string | null>(null);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
@@ -146,6 +148,7 @@ export function App() {
     setAnalysedRequest(requestText);
     setMeta(result.data.meta);
     setItems(editableItems);
+    setFilter('all');
     setSelectedItemId(editableItems[0]?.id ?? null);
     setManualBriefText(null);
     setCheckedIds(new Set());
@@ -286,7 +289,10 @@ export function App() {
               originalRequest={analysedRequest}
               items={items}
               meta={meta}
+              filter={filter}
               selectedItemId={selectedItemId}
+              focusSignal={focusSignal}
+              onFilterChange={setFilter}
               onSelectItem={setSelectedItemId}
               onUpdateItem={handleUpdateItem}
               onAddItem={handleAddItem}
@@ -296,7 +302,11 @@ export function App() {
 
             <ReadinessPanel
               phases={readinessPhases}
-              onFocusItem={(itemId) => setSelectedItemId(itemId)}
+              onFocusItem={(itemId) => {
+                setFilter('all');
+                setSelectedItemId(itemId);
+                setFocusSignal((count) => count + 1);
+              }}
             />
 
             <BriefAndChecklist

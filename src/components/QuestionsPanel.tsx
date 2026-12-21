@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { copyTextToClipboard } from '../lib/clipboard';
 import { formatQuestionsText } from '../lib/questions';
 import type { AudiencePreset, QuestionItem, QuestionPriority } from '../lib/types';
@@ -47,6 +47,15 @@ export function QuestionsPanel({
   onMoveQuestion,
 }: QuestionsPanelProps) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const activeToneKey =
     audiencePreset === 'client' || audiencePreset === 'teammate' || audiencePreset === 'manager'
@@ -57,7 +66,10 @@ export function QuestionsPanel({
     const formatted = formatQuestionsText(questions);
     const ok = await copyTextToClipboard(formatted);
     setCopyState(ok ? 'copied' : 'failed');
-    window.setTimeout(() => setCopyState('idle'), 2500);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => setCopyState('idle'), 2500);
   }
 
   return (

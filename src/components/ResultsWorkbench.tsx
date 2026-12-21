@@ -31,7 +31,10 @@ interface ResultsWorkbenchProps {
   readonly originalRequest: string;
   readonly items: readonly EditableReviewItem[];
   readonly meta: AnalyzeResponse['meta'];
+  readonly filter: FilterMode;
   readonly selectedItemId: string | null;
+  readonly focusSignal: number;
+  readonly onFilterChange: (next: FilterMode) => void;
   readonly onSelectItem: (id: string | null) => void;
   readonly onUpdateItem: (updated: EditableReviewItem) => void;
   readonly onAddItem: (newItem: EditableReviewItem) => void;
@@ -57,14 +60,16 @@ export function ResultsWorkbench({
   originalRequest,
   items,
   meta,
+  filter,
   selectedItemId,
+  focusSignal,
+  onFilterChange,
   onSelectItem,
   onUpdateItem,
   onAddItem,
   onDeleteItem,
   onRestoreItem,
 }: ResultsWorkbenchProps) {
-  const [filter, setFilter] = useState<FilterMode>('all');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
@@ -115,6 +120,19 @@ export function ResultsWorkbench({
       highlightNode.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   }, [selectedItemId]);
+
+  useEffect(() => {
+    if (focusSignal === 0 || !selectedItemId) {
+      return;
+    }
+    requestAnimationFrame(() => {
+      const cardNode = itemRefs.current[selectedItemId];
+      if (cardNode) {
+        cardNode.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        cardNode.focus();
+      }
+    });
+  }, [focusSignal, selectedItemId]);
 
   function startEditing(item: EditableReviewItem) {
     setEditingId(item.id);
@@ -221,7 +239,7 @@ export function ResultsWorkbench({
     };
 
     onAddItem(item);
-    setFilter('all');
+    onFilterChange('all');
     setNewTitle('');
     setNewReason('');
     setNewAnswer('');
@@ -257,7 +275,7 @@ export function ResultsWorkbench({
     if (!targetId) {
       return;
     }
-    setFilter('all');
+    onFilterChange('all');
     onSelectItem(targetId);
     requestAnimationFrame(() => {
       const node = itemRefs.current[targetId];
@@ -348,7 +366,7 @@ export function ResultsWorkbench({
         <button
           type="button"
           aria-pressed={filter === 'confirmed'}
-          onClick={() => setFilter(filter === 'confirmed' ? 'all' : 'confirmed')}
+          onClick={() => onFilterChange(filter === 'confirmed' ? 'all' : 'confirmed')}
           className={`filter-pill ${
             filter === 'confirmed'
               ? 'border-confirmed bg-confirmed-bg text-confirmed-text ring-1 ring-confirmed'
@@ -363,7 +381,7 @@ export function ResultsWorkbench({
         <button
           type="button"
           aria-pressed={filter === 'unclear'}
-          onClick={() => setFilter(filter === 'unclear' ? 'all' : 'unclear')}
+          onClick={() => onFilterChange(filter === 'unclear' ? 'all' : 'unclear')}
           className={`filter-pill ${
             filter === 'unclear'
               ? 'border-unclear bg-unclear-bg text-unclear-text ring-1 ring-unclear'
@@ -378,7 +396,7 @@ export function ResultsWorkbench({
         <button
           type="button"
           aria-pressed={filter === 'missing'}
-          onClick={() => setFilter(filter === 'missing' ? 'all' : 'missing')}
+          onClick={() => onFilterChange(filter === 'missing' ? 'all' : 'missing')}
           className={`filter-pill ${
             filter === 'missing'
               ? 'border-missing bg-missing-bg text-missing-text ring-1 ring-missing'
@@ -393,7 +411,7 @@ export function ResultsWorkbench({
         {filter !== 'all' && (
           <button
             type="button"
-            onClick={() => setFilter('all')}
+            onClick={() => onFilterChange('all')}
             className="filter-pill border-border-strong bg-surface text-ink hover:bg-surface-subtle"
           >
             <span>Show all</span>
@@ -464,6 +482,7 @@ export function ResultsWorkbench({
               <input
                 id="add-item-answer"
                 type="text"
+                maxLength={MAX_REASON_CHARS}
                 value={newAnswer}
                 onChange={(event) => setNewAnswer(event.target.value)}
                 placeholder="Type what was confirmed…"
@@ -689,6 +708,7 @@ export function ResultsWorkbench({
                             <input
                               id={`edit-answer-${item.id}`}
                               type="text"
+                              maxLength={MAX_REASON_CHARS}
                               required
                               value={editDraft.userAnswer}
                               onChange={(event) =>
