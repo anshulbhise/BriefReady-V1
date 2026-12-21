@@ -1,11 +1,11 @@
-import { AnalyzeRequestSchema, MAX_BODY_BYTES } from '../shared/schemas';
-import { getServerEnv, ServerConfigError } from './_lib/env';
-import { createGeminiAnalyzer, type AiAnalyzer } from './_lib/gemini';
-import { isSameOriginRequest, jsonResponse } from './_lib/http';
-import { normaliseRequest } from './_lib/normalise';
-import { createRateLimiter, extractClientIp, type RateLimiter } from './_lib/rateLimit';
-import { runRulesEngine } from './_lib/rules';
-import { validateAndMergeAnalysis } from './_lib/validator';
+import { AnalyzeRequestSchema, MAX_BODY_BYTES } from '../shared/schemas.js';
+import { getServerEnv, ServerConfigError } from './_lib/env.js';
+import { createGeminiAnalyzer, type AiAnalyzer } from './_lib/gemini.js';
+import { isSameOriginRequest, jsonResponse } from './_lib/http.js';
+import { normaliseRequest } from './_lib/normalise.js';
+import { createRateLimiter, extractClientIp, type RateLimiter } from './_lib/rateLimit.js';
+import { runRulesEngine } from './_lib/rules.js';
+import { validateAndMergeAnalysis } from './_lib/validator.js';
 
 const defaultRateLimiter = createRateLimiter({ perMinuteLimit: 10, perDayLimit: 100 });
 

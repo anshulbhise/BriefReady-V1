@@ -1,4 +1,4 @@
-import { stripControlChars } from './sanitise';
+import { stripControlChars } from './sanitise.js';
 
 export interface NormalisedText {
   readonly original: string;

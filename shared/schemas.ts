@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DECISION_IDS } from './catalogue';
+import { DECISION_IDS } from './catalogue.js';
 
 export const REVIEW_LABELS = ['confirmed', 'unclear', 'missing'] as const;
 export const REVIEW_CATEGORIES = [

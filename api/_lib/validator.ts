@@ -1,4 +1,4 @@
-import { DECISION_MAP, type DecisionId } from '../../shared/catalogue';
+import { DECISION_MAP, type DecisionId } from '../../shared/catalogue.js';
 import {
   AiRawOutputSchema,
   MAX_ITEMS,
@@ -7,9 +7,9 @@ import {
   ReviewItemSchema,
   type AnalyzeResponse,
   type ReviewItem,
-} from '../../shared/schemas';
-import { findQuoteOffsets } from './matcher';
-import { sanitiseField } from './sanitise';
+} from '../../shared/schemas.js';
+import { findQuoteOffsets } from './matcher.js';
+import { sanitiseField } from './sanitise.js';
 
 export const AI_FALLBACK_WARNING =
   'AI check was unavailable. Only rule-based checks ran, and missing decisions could not be determined.';

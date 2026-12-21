@@ -1,5 +1,5 @@
-import { getServerEnv, ServerConfigError } from './_lib/env';
-import { isSameOriginRequest, jsonResponse } from './_lib/http';
+import { getServerEnv, ServerConfigError } from './_lib/env.js';
+import { isSameOriginRequest, jsonResponse } from './_lib/http.js';
 
 export function GET(request: Request): Response {
   if (!isSameOriginRequest(request)) {

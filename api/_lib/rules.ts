@@ -1,7 +1,7 @@
-import type { ReviewCategory } from '../../shared/catalogue';
-import { MAX_REASON_CHARS, MAX_TITLE_CHARS, type ReviewItem } from '../../shared/schemas';
-import { normaliseWithMap, type NormalisedText } from './normalise';
-import { sanitiseField } from './sanitise';
+import type { ReviewCategory } from '../../shared/catalogue.js';
+import { MAX_REASON_CHARS, MAX_TITLE_CHARS, type ReviewItem } from '../../shared/schemas.js';
+import { normaliseWithMap, type NormalisedText } from './normalise.js';
+import { sanitiseField } from './sanitise.js';
 
 interface VagueTermRule {
   readonly term: string;

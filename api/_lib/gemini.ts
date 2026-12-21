@@ -1,6 +1,6 @@
 import { ApiError, GoogleGenAI, Type, type Schema } from '@google/genai';
-import { DECISION_CATALOGUE, DECISION_IDS } from '../../shared/catalogue';
-import { DECISION_STATUSES, REVIEW_CATEGORIES, type AnalyzeRequest } from '../../shared/schemas';
+import { DECISION_CATALOGUE, DECISION_IDS } from '../../shared/catalogue.js';
+import { DECISION_STATUSES, REVIEW_CATEGORIES, type AnalyzeRequest } from '../../shared/schemas.js';
 
 export interface AiAnalysisInput {
   readonly request: string;
