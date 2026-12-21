@@ -67,9 +67,86 @@ describe('generateQuestions', () => {
     expect(questions.find((q) => q.sourceItemId === 'm1')?.priority).toBe('blocker');
     expect(questions.find((q) => q.sourceItemId === 'u1')?.priority).toBe('important');
     expect(questions.find((q) => q.sourceItemId === 'm2')?.priority).toBe('nice_to_have');
-    expect(questions.find((q) => q.sourceItemId === 'u1')?.text).toContain(
-      'What does “modern” mean to you?',
+    expect(questions.find((q) => q.sourceItemId === 'u1')?.text).toBe(
+      'What does "modern" mean to you? Can you share two examples you like?',
     );
+  });
+
+  it('uses specific date, vague adjective, content/timing, and <=3-word fallback templates', () => {
+    const items: EditableReviewItem[] = [
+      makeItem({
+        id: 'date1',
+        label: 'unclear',
+        category: 'date',
+        quote: 'ASAP',
+        start: 0,
+        end: 4,
+        title: 'Launch timing unclear',
+      }),
+      makeItem({
+        id: 'adj1',
+        label: 'unclear',
+        category: 'design',
+        quote: 'modern',
+        start: 5,
+        end: 11,
+        title: 'Unclear term: "modern"',
+      }),
+      makeItem({
+        id: 'cnt1',
+        label: 'unclear',
+        category: 'content',
+        quote: 'when I find them',
+        start: 12,
+        end: 28,
+        title: 'Photo delivery timing',
+      }),
+      makeItem({
+        id: 'fb1',
+        label: 'unclear',
+        category: 'feature',
+        quote: 'something extra special for returning VIP buyers in the checkout flow',
+        start: 29,
+        end: 98,
+        title: 'VIP checkout perk',
+      }),
+    ];
+
+    const clientQuestions = generateQuestions(items, 'client');
+    expect(clientQuestions.find((q) => q.sourceItemId === 'date1')?.text).toBe(
+      'What date is the launch or deadline, and what must be ready by then?',
+    );
+    expect(clientQuestions.find((q) => q.sourceItemId === 'adj1')?.text).toBe(
+      'What does "modern" mean to you? Can you share two examples you like?',
+    );
+    expect(clientQuestions.find((q) => q.sourceItemId === 'cnt1')?.text).toBe(
+      'When will the content arrive, and who will write any text?',
+    );
+
+    const fallback = clientQuestions.find((q) => q.sourceItemId === 'fb1')?.text ?? '';
+    expect(fallback).not.toContain('Could you clarify the exact requirement for');
+    expect(fallback).not.toContain('returning VIP buyers');
+    const quoted = /"([^"]+)"/.exec(fallback)?.[1] ?? '';
+    expect(quoted.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(3);
+
+    const dateItem = items[0];
+    const adjItem = items[1];
+    const fbItem = items[3];
+    expect(dateItem && adjItem && fbItem).toBeTruthy();
+
+    const neutralFallback = fbItem
+      ? (generateQuestions([fbItem], null).find((q) => q.sourceItemId === 'fb1')?.text ?? '')
+      : '';
+    const teammateDate = dateItem
+      ? (generateQuestions([dateItem], 'teammate').find((q) => q.sourceItemId === 'date1')?.text ??
+        '')
+      : '';
+    const managerAdj = adjItem
+      ? (generateQuestions([adjItem], 'manager').find((q) => q.sourceItemId === 'adj1')?.text ?? '')
+      : '';
+    expect(neutralFallback).toContain('"something extra special"');
+    expect(teammateDate).toContain('deadline');
+    expect(managerAdj).toContain('"modern"');
   });
 
   it('uses distinct wording for client, teammate, manager, and neutral audiences', () => {

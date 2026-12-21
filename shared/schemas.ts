@@ -148,6 +148,10 @@ export const AiExtractedItemSchema = z.strictObject({
 export const AiDecisionEntrySchema = z.strictObject({
   decisionId: DecisionIdSchema,
   status: DecisionStatusSchema,
+  title: z
+    .string()
+    .max(MAX_TITLE_CHARS * 2)
+    .optional(),
   quote: z.string().max(MAX_REQUEST_CHARS).nullable(),
   reason: z.string().max(MAX_REASON_CHARS * 2),
 });

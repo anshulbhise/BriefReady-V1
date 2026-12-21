@@ -143,50 +143,99 @@ const MISSING_DECISION_TEMPLATES: MissingTemplates = {
   },
 };
 
+const VAGUE_ADJECTIVE_REGEX =
+  /\b(modern|clean|sleek|minimal|minimalist|professional|beautiful|engaging|creative|polished|nice[- ]looking|user[- ]friendly|intuitive|easy|simple|scalable|robust|seamless|flexible|high[- ]quality)\b/i;
+
+const DEADLINE_OR_TIMING_REGEX = /\b(fast|quickly|asap|soon|later)\b/i;
+
+const CONTENT_TIMING_REGEX =
+  /\b(photos?|images?|copy|content|assets?|text|when i find|send them|send the|write)\b/i;
+
+function extractShortTerm(quote: string | undefined, fallbackTitle: string): string {
+  const source = (quote && quote.trim().length > 0 ? quote : fallbackTitle)
+    .replace(/^[“”"']+|[“”"']+$/g, '')
+    .trim();
+
+  const adjectiveMatch = VAGUE_ADJECTIVE_REGEX.exec(source);
+  if (adjectiveMatch?.[1]) {
+    return adjectiveMatch[1];
+  }
+
+  const deadlineMatch = DEADLINE_OR_TIMING_REGEX.exec(source);
+  if (deadlineMatch?.[1]) {
+    return deadlineMatch[1];
+  }
+
+  const words = source.split(/\s+/).filter(Boolean);
+  return words
+    .slice(0, 3)
+    .join(' ')
+    .replace(/[.,;:!?]+$/, '');
+}
+
 function buildUnclearQuestion(item: EditableReviewItem, tone: ToneSet): string {
   const quote = item.quote?.trim();
-  const subject = quote ? `“${quote}”` : item.title;
+  const isDateOrDeadline =
+    item.category === 'date' ||
+    item.decisionId === 'deadline' ||
+    (quote !== undefined && DEADLINE_OR_TIMING_REGEX.test(quote) && quote.split(/\s+/).length <= 3);
 
-  if (
-    quote &&
-    /^(modern|clean|sleek|minimal|minimalist|professional|beautiful|engaging|creative|polished|nice[- ]looking)$/i.test(
-      quote,
-    )
-  ) {
+  if (isDateOrDeadline) {
     switch (tone) {
       case 'client':
-        return `What does ${subject} mean to you? Can you share two examples you like?`;
+        return 'What date is the launch or deadline, and what must be ready by then?';
       case 'teammate':
-        return `What concrete style do you mean by ${subject}? Any reference we should match?`;
+        return 'What target date or deadline applies, and what must be ready by then?';
       case 'manager':
-        return `How should we define ${subject} for review? Are there approved examples to follow?`;
+        return 'What is the approved launch or deadline date, and what must be ready by then?';
       case 'neutral':
-        return `What does ${subject} mean in concrete terms? Can you share two references?`;
+        return 'What date is the launch or deadline, and what must be ready by then?';
     }
   }
 
-  if (quote && /^(fast|quickly|asap|soon|later)$/i.test(quote)) {
+  const isContentOrTiming =
+    item.category === 'content' ||
+    item.decisionId === 'content_provider' ||
+    (quote !== undefined && CONTENT_TIMING_REGEX.test(quote));
+
+  if (isContentOrTiming) {
     switch (tone) {
       case 'client':
-        return `You mentioned ${subject} — what specific date or performance target do you need?`;
+        return 'When will the content arrive, and who will write any text?';
       case 'teammate':
-        return `What concrete date or latency target replaces ${subject}?`;
+        return 'When will we receive the content, and who is writing the copy?';
       case 'manager':
-        return `Can we turn ${subject} into a specific target date or measurable goal?`;
+        return 'What is the delivery date for content, and who owns writing the text?';
       case 'neutral':
-        return `What specific date or measurable target is meant by ${subject}?`;
+        return 'When will the content arrive, and who will write any text?';
     }
   }
 
+  const adjectiveMatch = quote ? VAGUE_ADJECTIVE_REGEX.exec(quote) : null;
+  if (adjectiveMatch?.[1]) {
+    const term = adjectiveMatch[1];
+    switch (tone) {
+      case 'client':
+        return `What does "${term}" mean to you? Can you share two examples you like?`;
+      case 'teammate':
+        return `What concrete standard do you mean by "${term}"? Any reference we should match?`;
+      case 'manager':
+        return `How should we define "${term}" for approval? Are there two examples you like?`;
+      case 'neutral':
+        return `What does "${term}" mean to you? Can you share two examples you like?`;
+    }
+  }
+
+  const shortTerm = extractShortTerm(quote, item.title);
   switch (tone) {
     case 'client':
-      return `Could you clarify what you have in mind for ${subject}?`;
+      return `Could you clarify what "${shortTerm}" should include?`;
     case 'teammate':
-      return `Can we pin down exact scope for ${subject}?`;
+      return `Can you confirm the exact scope for "${shortTerm}"?`;
     case 'manager':
-      return `What specific requirement should we commit to for ${subject}?`;
+      return `What decision applies to "${shortTerm}"?`;
     case 'neutral':
-      return `Could you clarify the exact requirement for ${subject}?`;
+      return `What specifically should "${shortTerm}" cover?`;
   }
 }
 

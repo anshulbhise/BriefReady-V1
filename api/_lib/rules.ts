@@ -175,6 +175,42 @@ function overlapsExisting(
 }
 
 /**
+ * Returns the first vague term found in `text` (preserving original casing), or null.
+ */
+export function findVagueTermInText(text: string): string | null {
+  for (const rule of VAGUE_TERM_RULES) {
+    rule.pattern.lastIndex = 0;
+    const match = rule.pattern.exec(text);
+    if (match !== null) {
+      return match[0];
+    }
+  }
+  return null;
+}
+
+/**
+ * Removes vague terms from a Confirmed item title while preserving readable phrasing.
+ */
+export function stripVagueTermsFromTitle(title: string): string {
+  let cleaned = title;
+  for (const rule of VAGUE_TERM_RULES) {
+    rule.pattern.lastIndex = 0;
+    cleaned = cleaned.replace(rule.pattern, ' ');
+  }
+  cleaned = cleaned
+    .replace(/\s*[,;:–—-]+\s*(?=[,;:–—-]|$)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s,;:–—-]+|[\s,;:–—-]+$/g, '')
+    .trim();
+
+  if (cleaned.length === 0) {
+    return '';
+  }
+
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+/**
  * Deterministic rule checks with no AI calls:
  * - Flags subjective/open-ended terms as Unclear with verbatim quotes and offsets.
  * - Flags literal counts ("N pages"/"N screens"), explicit dates, and money amounts as Confirmed.

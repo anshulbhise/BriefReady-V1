@@ -1,4 +1,4 @@
-import { DECISION_MAP, type DecisionId } from '../../shared/catalogue.js';
+import { DECISION_CATALOGUE, DECISION_MAP, type DecisionId } from '../../shared/catalogue.js';
 import {
   AiRawOutputSchema,
   MAX_ITEMS,
@@ -10,12 +10,102 @@ import {
   type ReviewItem,
 } from '../../shared/schemas.js';
 import { findQuoteOffsets } from './matcher.js';
+import { findVagueTermInText, stripVagueTermsFromTitle } from './rules.js';
 import { sanitiseField } from './sanitise.js';
 
 export const AI_FALLBACK_WARNING =
   'AI check was unavailable. Only rule-based checks ran, and missing decisions could not be determined.';
 
 const CAPPED_WARNING = 'Results were capped at 60 items.';
+
+const CATALOGUE_NAMES_LOWER: ReadonlySet<string> = new Set(
+  DECISION_CATALOGUE.flatMap((def) => [
+    def.name.toLowerCase(),
+    def.id.toLowerCase(),
+    def.id.replaceAll('_', ' ').toLowerCase(),
+  ]),
+);
+
+function isBareCatalogueName(title: string): boolean {
+  const normalised = title
+    .toLowerCase()
+    .replace(/\s+(?:unclear|confirmed|not stated)$/i, '')
+    .trim();
+  return CATALOGUE_NAMES_LOWER.has(normalised);
+}
+
+function titleFromQuote(quote: string, stripVague: boolean): string {
+  const base = sanitiseField(quote, MAX_TITLE_CHARS);
+  const cleaned = stripVague ? stripVagueTermsFromTitle(base) : base;
+  if (cleaned.length === 0) {
+    return '';
+  }
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+function sanitiseConfirmedTitle(
+  rawTitle: string,
+  locatedQuote: string,
+  original: string,
+  extraUnclearItems: ReviewItem[],
+  nextUnclearId: () => string,
+  category: ReviewItem['category'],
+): {
+  readonly label: 'confirmed' | 'unclear';
+  readonly title: string;
+  readonly reasonOverride?: string;
+} {
+  const candidate = isBareCatalogueName(rawTitle) ? titleFromQuote(locatedQuote, true) : rawTitle;
+  const vagueInTitle = findVagueTermInText(candidate);
+
+  if (vagueInTitle === null) {
+    const fallbackTitle = candidate.length > 0 ? candidate : titleFromQuote(locatedQuote, true);
+    if (fallbackTitle.length === 0) {
+      return {
+        label: 'unclear',
+        title: sanitiseField(`Unclear term: "${locatedQuote}"`, MAX_TITLE_CHARS),
+        reasonOverride: sanitiseField(
+          `"${locatedQuote}" is subjective and cannot be marked Confirmed.`,
+          MAX_REASON_CHARS,
+        ),
+      };
+    }
+    return { label: 'confirmed', title: fallbackTitle };
+  }
+
+  const vagueMatch = findQuoteOffsets(original, vagueInTitle);
+  if (vagueMatch !== null) {
+    extraUnclearItems.push({
+      id: nextUnclearId(),
+      label: 'unclear',
+      category,
+      title: sanitiseField(`Unclear term: "${vagueMatch.quote}"`, MAX_TITLE_CHARS),
+      quote: vagueMatch.quote,
+      start: vagueMatch.start,
+      end: vagueMatch.end,
+      reason: sanitiseField(
+        `"${vagueMatch.quote}" is subjective and has no measurable meaning.`,
+        MAX_REASON_CHARS,
+      ),
+      source: 'request',
+      decisionId: null,
+    });
+  }
+
+  const cleanedTitle = stripVagueTermsFromTitle(candidate);
+  if (cleanedTitle.length === 0) {
+    return {
+      label: 'unclear',
+      title: sanitiseField(`Unclear term: "${vagueInTitle}"`, MAX_TITLE_CHARS),
+      reasonOverride: sanitiseField(
+        `"${vagueInTitle}" is subjective and cannot be marked Confirmed.`,
+        MAX_REASON_CHARS,
+      ),
+    };
+  }
+
+  return { label: 'confirmed', title: sanitiseField(cleanedTitle, MAX_TITLE_CHARS) };
+}
 
 function overlapRatio(a: ReviewItem, b: ReviewItem): number {
   if (a.start === null || a.end === null || b.start === null || b.end === null) {
@@ -183,7 +273,14 @@ export function validateAndMergeAnalysis(input: ValidateAnalysisInput): AnalyzeR
 
   let droppedItems = 0;
   const validatedAiItems: ReviewItem[] = [];
+  const extractedVagueItems: ReviewItem[] = [];
   let aiCounter = 1;
+  let vagueSplitCounter = 1;
+  const nextUnclearId = () => {
+    const id = `ai-vague-${vagueSplitCounter}`;
+    vagueSplitCounter += 1;
+    return id;
+  };
 
   for (const rawItem of parsedAi.data.items) {
     const located = findQuoteOffsets(input.original, rawItem.quote);
@@ -192,22 +289,44 @@ export function validateAndMergeAnalysis(input: ValidateAnalysisInput): AnalyzeR
       continue;
     }
 
-    const title = sanitiseField(rawItem.title, MAX_TITLE_CHARS);
-    const reason = sanitiseField(rawItem.reason, MAX_REASON_CHARS);
-    if (title.length === 0 || reason.length === 0) {
+    const cleanTitle = sanitiseField(rawItem.title, MAX_TITLE_CHARS);
+    const cleanReason = sanitiseField(rawItem.reason, MAX_REASON_CHARS);
+    if (cleanTitle.length === 0 || cleanReason.length === 0) {
       droppedItems += 1;
       continue;
     }
 
+    let finalLabel: 'confirmed' | 'unclear' = rawItem.label;
+    let finalTitle = isBareCatalogueName(cleanTitle)
+      ? titleFromQuote(located.quote, rawItem.label === 'confirmed') || cleanTitle
+      : cleanTitle;
+    let finalReason = cleanReason;
+
+    if (rawItem.label === 'confirmed') {
+      const checked = sanitiseConfirmedTitle(
+        cleanTitle,
+        located.quote,
+        input.original,
+        extractedVagueItems,
+        nextUnclearId,
+        rawItem.category,
+      );
+      finalLabel = checked.label;
+      finalTitle = checked.title;
+      if (checked.reasonOverride) {
+        finalReason = checked.reasonOverride;
+      }
+    }
+
     validatedAiItems.push({
       id: `ai-item-${aiCounter}`,
-      label: rawItem.label,
+      label: finalLabel,
       category: rawItem.category,
-      title,
+      title: finalTitle,
       quote: located.quote,
       start: located.start,
       end: located.end,
-      reason,
+      reason: finalReason,
       source: 'request',
       decisionId: null,
     });
@@ -255,31 +374,55 @@ export function validateAndMergeAnalysis(input: ValidateAnalysisInput): AnalyzeR
       continue;
     }
 
-    const label = entry.status === 'settled' ? 'confirmed' : 'unclear';
-    const titlePrefix = entry.status === 'settled' ? def.name : `${def.name} unclear`;
+    const rawDecisionTitle = entry.title ? sanitiseField(entry.title, MAX_TITLE_CHARS) : '';
+    const derivedTitle =
+      rawDecisionTitle.length > 0 && !isBareCatalogueName(rawDecisionTitle)
+        ? rawDecisionTitle
+        : titleFromQuote(located.quote, entry.status === 'settled');
+
+    let label: 'confirmed' | 'unclear' = entry.status === 'settled' ? 'confirmed' : 'unclear';
+    let finalTitle =
+      derivedTitle.length > 0 ? derivedTitle : sanitiseField(located.quote, MAX_TITLE_CHARS);
+    let finalReason =
+      cleanReason.length > 0
+        ? cleanReason
+        : entry.status === 'settled'
+          ? 'Explicitly stated in the request.'
+          : 'Mentioned in the request but needs clarification.';
+
+    if (label === 'confirmed') {
+      const checked = sanitiseConfirmedTitle(
+        finalTitle,
+        located.quote,
+        input.original,
+        extractedVagueItems,
+        nextUnclearId,
+        def.category,
+      );
+      label = checked.label;
+      finalTitle = checked.title;
+      if (checked.reasonOverride) {
+        finalReason = checked.reasonOverride;
+      }
+    }
+
     validatedAiItems.push({
       id: `ai-decision-${decisionCounter}`,
       label,
       category: def.category,
-      title: sanitiseField(titlePrefix, MAX_TITLE_CHARS),
+      title: finalTitle,
       quote: located.quote,
       start: located.start,
       end: located.end,
-      reason:
-        cleanReason.length > 0
-          ? cleanReason
-          : entry.status === 'settled'
-            ? `${def.name} is stated in the request.`
-            : `${def.name} is mentioned but needs clarification.`,
+      reason: finalReason,
       source: 'request',
       decisionId: entry.decisionId,
     });
     decisionCounter += 1;
   }
 
-  // Put validated AI decision/item entries first so decision-linked items win exact-span ties,
-  // while rules items retain crisp explanations for unmatched vague hits and literal patterns.
-  const combined = [...input.rulesItems, ...validatedAiItems];
+  // Merge rules items, validated AI items, and any vague items split out from Confirmed titles.
+  const combined = [...input.rulesItems, ...validatedAiItems, ...extractedVagueItems];
 
   return {
     items: finaliseItems(combined, warnings),

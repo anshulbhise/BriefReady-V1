@@ -213,4 +213,80 @@ describe('validateAndMergeAnalysis', () => {
     expect(result.meta.warnings).toContain(AI_FALLBACK_WARNING);
     expect(result.items.filter((i) => i.label === 'missing')).toHaveLength(0);
   });
+
+  it('strips vague words from Confirmed titles and splits the vague word into an Unclear item', () => {
+    const original = 'Build a modern website for a bakery.';
+    const result = validateAndMergeAnalysis({
+      original,
+      rulesItems: [],
+      aiAvailable: true,
+      aiRaw: {
+        items: [
+          {
+            label: 'confirmed',
+            category: 'deliverable',
+            title: 'Modern website for a bakery',
+            quote: 'modern website for a bakery',
+            reason: 'Explicitly requested website.',
+          },
+        ],
+        decisions: [],
+      },
+    });
+
+    const confirmed = result.items.find((i) => i.label === 'confirmed');
+    const unclear = result.items.find((i) => i.label === 'unclear');
+    expect(confirmed?.title).toBe('Website for a bakery');
+    expect(unclear?.quote?.toLowerCase()).toBe('modern');
+  });
+
+  it('reclassifies a Confirmed item to Unclear if its title is purely a vague word', () => {
+    const original = 'Keep it modern.';
+    const result = validateAndMergeAnalysis({
+      original,
+      rulesItems: [],
+      aiAvailable: true,
+      aiRaw: {
+        items: [
+          {
+            label: 'confirmed',
+            category: 'design',
+            title: 'Modern',
+            quote: 'modern',
+            reason: 'Style word.',
+          },
+        ],
+        decisions: [],
+      },
+    });
+
+    expect(result.items.filter((i) => i.label === 'confirmed')).toHaveLength(0);
+    expect(result.items.some((i) => i.label === 'unclear' && i.quote === 'modern')).toBe(true);
+  });
+
+  it('replaces bare catalogue names with plain-English titles on decisions', () => {
+    const original = 'Must include an online ordering form for cakes.';
+    const result = validateAndMergeAnalysis({
+      original,
+      rulesItems: [],
+      aiAvailable: true,
+      aiRaw: {
+        items: [],
+        decisions: [
+          {
+            decisionId: 'core_features',
+            status: 'settled',
+            title: 'Core features',
+            quote: 'online ordering form',
+            reason: 'Explicitly requested feature.',
+          },
+        ],
+      },
+    });
+
+    const item = result.items.find((i) => i.decisionId === 'core_features');
+    expect(item?.label).toBe('confirmed');
+    expect(item?.title).toBe('Online ordering form');
+    expect(item?.title).not.toBe('Core features');
+  });
 });
