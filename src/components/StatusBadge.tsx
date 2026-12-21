@@ -16,7 +16,7 @@ const BADGE_STYLES: Readonly<Record<ReviewItem['label'], string>> = {
 export function StatusBadge({ label, className = '' }: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs font-semibold ${BADGE_STYLES[label]} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] border px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide ${BADGE_STYLES[label]} ${className}`}
     >
       {label === 'confirmed' && <CheckCircleIcon className="h-3.5 w-3.5 shrink-0" />}
       {label === 'unclear' && <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0" />}

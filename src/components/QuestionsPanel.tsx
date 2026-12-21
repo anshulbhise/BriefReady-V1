@@ -89,16 +89,16 @@ export function QuestionsPanel({
   }
 
   return (
-    <section
-      aria-labelledby="questions-heading"
-      className="rounded-[var(--radius-lg)] border border-border bg-surface p-5 sm:p-6"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section aria-labelledby="questions-heading" className="section-card">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 id="questions-heading" className="text-lg font-semibold text-ink">
+          <p className="eyebrow" aria-hidden="true">
+            05 / 05
+          </p>
+          <h2 id="questions-heading" className="mt-2 text-xl font-semibold text-ink">
             5. Prioritised questions
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1.5 text-sm text-ink-muted">
             Generated from Missing and Unclear items ({TONE_LABEL[activeToneKey]}). Edit wording or
             reorder within each group.
           </p>
@@ -108,7 +108,7 @@ export function QuestionsPanel({
           type="button"
           onClick={handleCopyQuestions}
           disabled={copyCount === 0}
-          className="btn-primary inline-flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-50"
+          className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           {copyState === 'copied' ? (
             <CheckIcon className="h-4 w-4 shrink-0" />
@@ -116,6 +116,11 @@ export function QuestionsPanel({
             <CopyIcon className="h-4 w-4 shrink-0" />
           )}
           <span>{copyLabel}</span>
+          {copyState !== 'copied' && (
+            <span aria-hidden="true" className="font-mono text-xs leading-none">
+              →
+            </span>
+          )}
         </button>
       </div>
 
@@ -134,11 +139,11 @@ export function QuestionsPanel({
       )}
 
       {questions.length === 0 ? (
-        <p className="mt-4 rounded-[var(--radius-md)] border border-dashed border-border-strong bg-surface-subtle p-5 text-sm text-ink-muted">
+        <p className="mt-5 rounded-[var(--radius-lg)] border border-dashed border-border-control bg-surface-subtle p-5 text-sm text-ink-muted">
           No open questions — all current items are marked Confirmed.
         </p>
       ) : (
-        <div className="mt-5 space-y-6">
+        <div className="mt-6 space-y-8">
           {PRIORITY_GROUPS.map((group) => {
             const totalInGroup = questions.filter((q) => q.priority === group.priority).length;
             const groupItems = visibleQuestions.filter((q) => q.priority === group.priority);
@@ -152,19 +157,26 @@ export function QuestionsPanel({
 
             return (
               <div key={group.priority}>
-                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2.5">
                   <h3 className="text-sm font-semibold text-ink">
                     {group.title} ({countLabel})
                   </h3>
                   <p className="text-xs text-ink-muted">{group.description}</p>
                 </div>
 
-                <ul className="mt-3 space-y-2.5">
+                <ul className="mt-3 space-y-3">
                   {groupItems.map((question, idx) => (
                     <li
                       key={question.id}
-                      className="flex items-start gap-2 rounded-[var(--radius-md)] border border-border bg-surface-subtle p-3"
+                      className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-border bg-surface-subtle p-3.5"
                     >
+                      <span
+                        aria-hidden="true"
+                        className="mt-2.5 hidden w-6 shrink-0 font-mono text-xs tabular-nums text-ink-muted sm:inline-block"
+                      >
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+
                       <div className="min-w-0 flex-1">
                         <label htmlFor={`question-${question.id}`} className="sr-only">
                           {group.title} question {idx + 1}
@@ -174,11 +186,11 @@ export function QuestionsPanel({
                           rows={2}
                           value={question.text}
                           onChange={(event) => onUpdateQuestion(question.id, event.target.value)}
-                          className="block w-full resize-y rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-ink"
+                          className="field-control resize-y leading-relaxed"
                         />
                       </div>
 
-                      <div className="flex shrink-0 flex-col gap-1">
+                      <div className="flex shrink-0 flex-col gap-1.5">
                         <button
                           type="button"
                           onClick={() => onMoveQuestion(question.id, 'up')}

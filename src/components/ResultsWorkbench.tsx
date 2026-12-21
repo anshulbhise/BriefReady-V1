@@ -49,8 +49,8 @@ interface ResultsWorkbenchProps {
 }
 
 const HIGHLIGHT_STYLES: Readonly<Record<'confirmed' | 'unclear', string>> = {
-  confirmed: 'bg-confirmed-bg text-confirmed-text border-b-2 border-confirmed',
-  unclear: 'bg-unclear-bg text-unclear-text border-b-2 border-unclear',
+  confirmed: 'border-b-2 border-solid border-confirmed bg-confirmed-bg text-confirmed-text',
+  unclear: 'border-b-2 border-dashed border-unclear bg-unclear-bg text-unclear-text',
 };
 
 const AI_STATUS_MESSAGES: Readonly<Record<AiStatusCode, string>> = {
@@ -316,16 +316,16 @@ export function ResultsWorkbench({
   const assignedHighlightIds = new Set<string>();
 
   return (
-    <section
-      aria-labelledby="results-heading"
-      className="rounded-[var(--radius-lg)] border border-border bg-surface p-5 sm:p-6"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section aria-labelledby="results-heading" className="section-card">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 id="results-heading" className="text-lg font-semibold text-ink">
+          <p className="eyebrow" aria-hidden="true">
+            02 / 05
+          </p>
+          <h2 id="results-heading" className="mt-2 text-xl font-semibold text-ink">
             2. Review evidence and status
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1.5 text-sm text-ink-muted">
             Click an item to locate its quote, or click a highlight in the request to jump to its
             item.
           </p>
@@ -335,7 +335,7 @@ export function ResultsWorkbench({
           type="button"
           onClick={() => setAddOpen((prev) => !prev)}
           aria-expanded={addOpen}
-          className="btn-secondary inline-flex items-center gap-1.5"
+          className="btn-secondary"
         >
           <PlusIcon className="h-4 w-4 shrink-0" />
           <span>{addOpen ? 'Close form' : 'Add item'}</span>
@@ -345,7 +345,7 @@ export function ResultsWorkbench({
       {!meta.aiUsed && (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2 rounded-[var(--radius-md)] border border-unclear-border bg-unclear-bg px-3.5 py-3 text-sm text-unclear-text"
+          className="mt-5 flex items-start gap-2.5 rounded-[var(--radius-md)] border border-unclear-border bg-unclear-bg px-4 py-3 text-sm text-unclear-text"
         >
           <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" />
           <div className="min-w-0">
@@ -362,7 +362,7 @@ export function ResultsWorkbench({
       {meta.aiUsed && (meta.droppedItems > 0 || meta.warnings.length > 0) && (
         <div
           role="status"
-          className="mt-4 rounded-[var(--radius-md)] border border-border bg-surface-subtle px-3.5 py-2.5 text-sm text-ink-secondary"
+          className="mt-5 rounded-[var(--radius-md)] border border-border bg-surface-subtle px-4 py-3 text-sm text-ink-secondary"
         >
           {meta.droppedItems > 0 && (
             <p>
@@ -379,7 +379,7 @@ export function ResultsWorkbench({
       )}
 
       <div
-        className="mt-5 flex flex-wrap gap-2"
+        className="mt-6 flex flex-wrap gap-2"
         role="group"
         aria-label="Filter review items by status"
       >
@@ -395,7 +395,7 @@ export function ResultsWorkbench({
         >
           <CheckCircleIcon className="h-4 w-4 shrink-0" />
           <span>Confirmed</span>
-          <span className="tabular-nums font-bold">{counts.confirmed}</span>
+          <span className="font-mono text-xs font-semibold tabular-nums">{counts.confirmed}</span>
         </button>
 
         <button
@@ -410,7 +410,7 @@ export function ResultsWorkbench({
         >
           <AlertTriangleIcon className="h-4 w-4 shrink-0" />
           <span>Unclear</span>
-          <span className="tabular-nums font-bold">{counts.unclear}</span>
+          <span className="font-mono text-xs font-semibold tabular-nums">{counts.unclear}</span>
         </button>
 
         <button
@@ -425,17 +425,17 @@ export function ResultsWorkbench({
         >
           <HelpCircleIcon className="h-4 w-4 shrink-0" />
           <span>Missing</span>
-          <span className="tabular-nums font-bold">{counts.missing}</span>
+          <span className="font-mono text-xs font-semibold tabular-nums">{counts.missing}</span>
         </button>
 
         {filter !== 'all' && (
           <button
             type="button"
             onClick={() => onFilterChange('all')}
-            className="filter-pill border-border-strong bg-surface text-ink hover:bg-surface-subtle"
+            className="filter-pill border-border-control bg-surface text-ink hover:border-border-strong hover:bg-surface-subtle"
           >
             <span>Show all</span>
-            <span className="tabular-nums font-bold">{counts.all}</span>
+            <span className="font-mono text-xs font-semibold tabular-nums">{counts.all}</span>
           </button>
         )}
       </div>
@@ -443,7 +443,7 @@ export function ResultsWorkbench({
       {addOpen && (
         <form
           onSubmit={handleManualAdd}
-          className="mt-4 space-y-3 rounded-[var(--radius-md)] border border-border-strong bg-surface-subtle p-4"
+          className="mt-5 space-y-3.5 rounded-[var(--radius-lg)] border border-border-strong bg-surface-subtle p-5"
         >
           <h3 className="text-sm font-semibold text-ink">Add manual review item</h3>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -455,7 +455,7 @@ export function ResultsWorkbench({
                 id="add-item-label"
                 value={newLabel}
                 onChange={(event) => setNewLabel(event.target.value as ReviewItem['label'])}
-                className="mt-1 block w-full rounded-[var(--radius-sm)] border border-border-strong px-2.5 py-1.5 text-sm text-ink"
+                className="field-control mt-1"
               >
                 <option value="confirmed">Confirmed</option>
                 <option value="unclear">Unclear</option>
@@ -470,7 +470,7 @@ export function ResultsWorkbench({
                 id="add-item-category"
                 value={newCategory}
                 onChange={(event) => setNewCategory(event.target.value as ReviewCategory)}
-                className="mt-1 block w-full rounded-[var(--radius-sm)] border border-border-strong px-2.5 py-1.5 text-sm text-ink"
+                className="field-control mt-1"
               >
                 {REVIEW_CATEGORIES.map((category) => (
                   <option key={category} value={category}>
@@ -491,7 +491,7 @@ export function ResultsWorkbench({
               value={newTitle}
               onChange={(event) => setNewTitle(event.target.value)}
               placeholder="For example: Hosting provider decided…"
-              className="mt-1 block w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-muted"
+              className="field-control mt-1"
             />
           </div>
           {newLabel === 'confirmed' && (
@@ -506,7 +506,7 @@ export function ResultsWorkbench({
                 value={newAnswer}
                 onChange={(event) => setNewAnswer(event.target.value)}
                 placeholder="Type what was confirmed…"
-                className="mt-1 block w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-muted"
+                className="field-control mt-1"
               />
             </div>
           )}
@@ -521,7 +521,7 @@ export function ResultsWorkbench({
               value={newReason}
               onChange={(event) => setNewReason(event.target.value)}
               placeholder="Why this item matters…"
-              className="mt-1 block w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-muted"
+              className="field-control mt-1"
             />
           </div>
           {addError && (
@@ -529,8 +529,8 @@ export function ResultsWorkbench({
               {addError}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" className="btn-primary text-sm">
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button type="submit" className="btn-primary">
               Save item
             </button>
             <button
@@ -539,7 +539,7 @@ export function ResultsWorkbench({
                 setAddOpen(false);
                 setAddError(null);
               }}
-              className="btn-secondary text-sm"
+              className="btn-secondary"
             >
               Cancel
             </button>
@@ -551,14 +551,14 @@ export function ResultsWorkbench({
         <div
           role="status"
           aria-live="polite"
-          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-border-strong bg-surface-subtle px-3.5 py-2.5 text-sm text-ink"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-border-strong bg-surface-subtle px-4 py-2.5 text-sm text-ink"
         >
           <span className="min-w-0 truncate">Removed “{deleted.item.title}”.</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleUndoDelete}
-              className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1 text-xs font-semibold text-ink hover:bg-canvas"
+              className="btn-secondary px-3 text-xs font-semibold"
             >
               <UndoIcon className="h-3.5 w-3.5 shrink-0" />
               <span>Undo</span>
@@ -566,7 +566,7 @@ export function ResultsWorkbench({
             <button
               type="button"
               onClick={() => setDeleted(null)}
-              className="rounded-[var(--radius-sm)] px-2 py-1 text-xs font-medium text-ink-muted hover:text-ink"
+              className="inline-flex min-h-[2.5rem] items-center rounded-[var(--radius-md)] px-3 text-xs font-medium text-ink-muted transition-colors duration-[var(--duration-fast)] hover:text-ink"
             >
               Dismiss
             </button>
@@ -574,13 +574,13 @@ export function ResultsWorkbench({
         </div>
       )}
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:items-start">
-        <div className="rounded-[var(--radius-md)] border border-border bg-surface-subtle p-4 lg:sticky lg:top-4">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2 lg:items-start">
+        <div className="rounded-[var(--radius-lg)] border border-border bg-surface-subtle p-4 sm:p-5 lg:sticky lg:top-6">
           <h3 className="text-sm font-semibold text-ink">Original request with highlights</h3>
-          <p className="mt-0.5 text-xs text-ink-muted">
+          <p className="mt-1 text-xs text-ink-muted">
             Highlighted words link to items on the right.
           </p>
-          <div className="mt-3 max-h-[34rem] overflow-y-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] border border-border bg-surface p-4 text-sm leading-relaxed text-ink">
+          <div className="mt-3 max-h-[34rem] overflow-y-auto whitespace-pre-wrap break-words rounded-[var(--radius-md)] border border-border bg-surface p-4 text-[15px] leading-relaxed text-ink">
             {segments.map((segment) => {
               if (segment.highlightLabel === null) {
                 return <span key={segment.key}>{segment.text}</span>;
@@ -625,12 +625,14 @@ export function ResultsWorkbench({
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="text-sm font-semibold text-ink">Review items ({visibleItems.length})</h3>
             {filter !== 'all' && (
-              <span className="text-xs text-ink-muted">Filtered by {STATUS_LABELS[filter]}</span>
+              <span className="font-mono text-xs text-ink-muted">
+                Filtered by {STATUS_LABELS[filter]}
+              </span>
             )}
           </div>
 
           {visibleItems.length === 0 ? (
-            <div className="mt-3 rounded-[var(--radius-md)] border border-dashed border-border-strong bg-surface-subtle p-6 text-center text-sm text-ink-muted">
+            <div className="mt-3 rounded-[var(--radius-lg)] border border-dashed border-border-control bg-surface-subtle p-6 text-center text-sm text-ink-muted">
               No items match this filter.
             </div>
           ) : (
@@ -650,31 +652,31 @@ export function ResultsWorkbench({
                       itemRefs.current[item.id] = node;
                     }}
                     tabIndex={-1}
-                    className={`rounded-[var(--radius-md)] border p-4 transition-colors duration-[var(--duration-fast)] ${
-                      isSelected ? 'border-focus bg-accent-surface' : 'border-border bg-surface'
+                    className={`rounded-[var(--radius-lg)] border p-4 transition-colors duration-[var(--duration-fast)] ${
+                      isSelected
+                        ? 'border-border-strong bg-surface-subtle'
+                        : 'border-border bg-surface'
                     }`}
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge label={item.label} />
-                      <span className="rounded-[var(--radius-sm)] border border-border bg-surface-subtle px-2 py-0.5 text-xs text-ink-secondary">
-                        {CATEGORY_LABELS[item.category]}
-                      </span>
+                      <span className="meta-tag">{CATEGORY_LABELS[item.category]}</span>
                       {(() => {
                         const sourceTag = getSourceTagLabel(item);
                         const sourceStyle =
                           sourceTag === 'Not stated'
-                            ? 'border-border bg-surface-subtle text-ink-muted'
-                            : 'border-border text-ink-muted';
+                            ? 'border-neutral-border bg-neutral-bg text-neutral-text'
+                            : 'border-border bg-surface-subtle text-ink-muted';
                         return (
                           <span
-                            className={`rounded-[var(--radius-sm)] border px-2 py-0.5 text-xs ${sourceStyle}`}
+                            className={`inline-flex items-center rounded-[var(--radius-sm)] border px-2 py-0.5 font-mono text-[11px] leading-snug whitespace-nowrap ${sourceStyle}`}
                           >
                             {sourceTag}
                           </span>
                         );
                       })()}
                       {item.edited && (
-                        <span className="rounded-[var(--radius-sm)] border border-accent-text/40 bg-accent-surface px-2 py-0.5 text-xs font-medium text-accent-text">
+                        <span className="meta-tag border-border-strong font-semibold text-ink">
                           Edited
                         </span>
                       )}
@@ -701,7 +703,7 @@ export function ResultsWorkbench({
                                 label: event.target.value as ReviewItem['label'],
                               })
                             }
-                            className="mt-1 block w-full rounded-[var(--radius-sm)] border border-border-strong px-2.5 py-1.5 text-sm text-ink"
+                            className="field-control mt-1"
                           >
                             <option value="confirmed">Confirmed</option>
                             <option value="unclear">Unclear</option>
@@ -724,7 +726,7 @@ export function ResultsWorkbench({
                             onChange={(event) =>
                               setEditDraft({ ...editDraft, title: event.target.value })
                             }
-                            className="mt-1 block w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-ink"
+                            className="field-control mt-1"
                           />
                         </div>
 
@@ -746,7 +748,7 @@ export function ResultsWorkbench({
                                 setEditDraft({ ...editDraft, userAnswer: event.target.value })
                               }
                               placeholder="Type the answer agreed with the requester…"
-                              className="mt-1 block w-full rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-muted"
+                              className="field-control mt-1"
                             />
                           </div>
                         )}
@@ -766,12 +768,12 @@ export function ResultsWorkbench({
                             onChange={(event) =>
                               setEditDraft({ ...editDraft, reason: event.target.value })
                             }
-                            className="mt-1 block w-full resize-y rounded-[var(--radius-sm)] border border-border-strong bg-surface px-2.5 py-1.5 text-sm text-ink"
+                            className="field-control mt-1 resize-y"
                           />
                         </div>
 
                         {item.quote !== null && (
-                          <div className="rounded-[var(--radius-sm)] border-l-2 border-border-strong bg-surface-subtle px-3 py-2 text-xs text-ink-secondary">
+                          <div className="rounded-[var(--radius-sm)] border-l-2 border-border-strong bg-surface-subtle px-3 py-2 text-xs leading-relaxed text-ink-secondary">
                             <span className="font-medium text-ink">Original quote: </span>“
                             {item.quote}”
                           </div>
@@ -798,18 +800,18 @@ export function ResultsWorkbench({
                       </form>
                     ) : (
                       <>
-                        <div className="mt-2.5 flex items-start justify-between gap-3">
+                        <div className="mt-3 flex items-start justify-between gap-3">
                           <button
                             type="button"
                             onClick={() => handleItemSelect(item.id)}
-                            className="min-w-0 flex-1 text-left"
+                            className="flex min-h-[2.5rem] min-w-0 flex-1 items-center rounded-[var(--radius-sm)] text-left transition-opacity duration-[var(--duration-fast)] hover:opacity-75"
                           >
                             <p className="text-sm font-semibold text-ink break-words">
                               {item.title}
                             </p>
                           </button>
 
-                          <div className="flex shrink-0 items-center gap-1">
+                          <div className="flex shrink-0 items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => startEditing(item)}
@@ -830,19 +832,21 @@ export function ResultsWorkbench({
                         </div>
 
                         {item.quote !== null && (
-                          <blockquote className="mt-2 rounded-[var(--radius-sm)] border-l-2 border-border-strong bg-surface-subtle px-3 py-1.5 text-xs text-ink-secondary break-words">
+                          <blockquote className="mt-2.5 rounded-[var(--radius-sm)] border-l-2 border-border-strong bg-surface-subtle px-3 py-2 text-xs leading-relaxed text-ink-secondary break-words">
                             “{item.quote}”
                           </blockquote>
                         )}
 
                         {item.userAnswer && (
-                          <p className="mt-2 text-xs text-ink">
+                          <p className="mt-2 text-xs leading-relaxed text-ink">
                             <span className="font-semibold">Your answer: </span>
                             {item.userAnswer}
                           </p>
                         )}
 
-                        <p className="mt-2 text-xs text-ink-muted break-words">{item.reason}</p>
+                        <p className="mt-2 text-xs leading-relaxed text-ink-muted break-words">
+                          {item.reason}
+                        </p>
                       </>
                     )}
                   </li>

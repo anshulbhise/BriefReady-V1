@@ -246,24 +246,36 @@ export function App() {
         Skip to main content
       </a>
 
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex w-full max-w-[var(--layout-max-width)] flex-col gap-2 px-[var(--layout-gutter)] py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-ink">BriefReady</h1>
-            <p className="text-sm text-ink-muted">
-              Separate confirmed facts from assumptions before you commit to a request.
+      <header className="border-b border-border bg-canvas">
+        <div className="mx-auto w-full max-w-[var(--layout-max-width)] px-[var(--layout-gutter)] py-8 sm:py-10">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="max-w-[var(--measure-reading)]">
+              <h1 className="page-title">BriefReady</h1>
+              <p className="mt-2 text-base font-medium text-ink">
+                Separate confirmed facts from assumptions before you commit to a request.
+              </p>
+              <p className="mt-1.5 text-sm text-ink-muted">
+                A quiet review workspace for turning messy emails and chats into evidence-backed
+                briefs.
+              </p>
+            </div>
+            <p className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface-subtle px-3 py-2 text-xs text-ink-secondary sm:max-w-[20rem]">
+              <ShieldIcon className="h-3.5 w-3.5 shrink-0 text-ink" />
+              <span>Not stored by BriefReady. Sent to Google Gemini for analysis.</span>
             </p>
           </div>
-          <p className="inline-flex items-center gap-1.5 rounded-[var(--radius-md)] border border-border bg-surface-subtle px-3 py-1.5 text-xs text-ink-secondary">
-            <ShieldIcon className="h-3.5 w-3.5 shrink-0 text-accent-text" />
-            <span>Not stored by BriefReady. Sent to Google Gemini for analysis.</span>
-          </p>
+
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-4 font-mono text-xs text-ink-muted">
+            <span>01 Paste</span>
+            <span>02 Review</span>
+            <span>03 Send</span>
+          </div>
         </div>
       </header>
 
       <main
         id="main-content"
-        className="mx-auto w-full max-w-[var(--layout-max-width)] space-y-6 px-[var(--layout-gutter)] py-6 sm:py-8"
+        className="mx-auto w-full max-w-[var(--layout-max-width)] space-y-8 px-[var(--layout-gutter)] py-8 sm:py-12"
       >
         <RequestInput
           requestText={requestText}
@@ -287,7 +299,7 @@ export function App() {
         {isLoading && <SkeletonLoader />}
 
         {!isLoading && hasResults && (
-          <div ref={resultsRef} className="space-y-6">
+          <div ref={resultsRef} className="space-y-8">
             <ResultsWorkbench
               originalRequest={analysedRequest}
               items={items}
@@ -332,13 +344,13 @@ export function App() {
         )}
       </main>
 
-      <footer className="mt-10 border-t border-border bg-surface">
-        <div className="mx-auto w-full max-w-[var(--layout-max-width)] space-y-1.5 px-[var(--layout-gutter)] py-5 text-xs text-ink-muted">
-          <p className="font-medium text-ink-secondary">
+      <footer className="mt-12 border-t border-border bg-canvas">
+        <div className="mx-auto w-full max-w-[var(--layout-max-width)] space-y-2 px-[var(--layout-gutter)] py-8 text-xs leading-relaxed text-ink-muted">
+          <p className="font-medium text-ink">
             This output is a working draft, not a contract. Review every item and quote before
             sending it to anyone.
           </p>
-          <p>
+          <p className="max-w-[var(--measure-reading)]">
             Privacy: When you click Analyse request, your pasted text is sent to the Google Gemini
             API for analysis. BriefReady does not save your text in a database, cookies, or browser
             storage. Do not paste passwords, personal data, or confidential information.

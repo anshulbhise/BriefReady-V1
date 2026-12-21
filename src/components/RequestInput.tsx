@@ -99,16 +99,16 @@ export function RequestInput({
   const overLimit = charCount > MAX_REQUEST_CHARS;
 
   return (
-    <section
-      aria-labelledby="input-heading"
-      className="rounded-[var(--radius-lg)] border border-border bg-surface p-5 sm:p-6"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <section aria-labelledby="input-heading" className="section-card">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 id="input-heading" className="text-lg font-semibold text-ink">
+          <p className="eyebrow" aria-hidden="true">
+            01 / 05
+          </p>
+          <h2 id="input-heading" className="mt-2 text-xl font-semibold text-ink">
             1. Paste the project request
           </h2>
-          <p className="mt-1 text-sm text-ink-muted">
+          <p className="mt-1.5 text-sm text-ink-muted">
             Paste one email, chat thread, or note. Quotes are checked verbatim against this text.
           </p>
         </div>
@@ -120,7 +120,7 @@ export function RequestInput({
             aria-expanded={menuOpen}
             aria-haspopup="menu"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="btn-secondary inline-flex items-center gap-1.5"
+            className="btn-secondary"
           >
             <span>Try an example</span>
             <ChevronDownIcon className="h-4 w-4 shrink-0" />
@@ -130,7 +130,7 @@ export function RequestInput({
             <div
               role="menu"
               aria-label="Example project requests"
-              className="absolute right-0 z-20 mt-2 w-64 rounded-[var(--radius-md)] border border-border-strong bg-surface p-1.5 shadow-sm"
+              className="absolute right-0 z-20 mt-2 w-64 rounded-[var(--radius-md)] border border-border-strong bg-surface p-1"
             >
               {EXAMPLE_REQUESTS.map((example) => (
                 <button
@@ -138,7 +138,7 @@ export function RequestInput({
                   type="button"
                   role="menuitem"
                   onClick={() => handleExamplePick(example)}
-                  className="block w-full rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm text-ink transition-colors duration-[var(--duration-fast)] hover:bg-surface-subtle"
+                  className="flex min-h-[2.5rem] w-full items-center rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm text-ink transition-colors duration-[var(--duration-fast)] hover:bg-surface-subtle"
                 >
                   {example.name}
                 </button>
@@ -148,7 +148,7 @@ export function RequestInput({
         </div>
       </div>
 
-      <form onSubmit={handleFormSubmit} className="mt-4 space-y-5" noValidate>
+      <form onSubmit={handleFormSubmit} className="mt-6 space-y-6" noValidate>
         <div>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <label htmlFor="request-textarea" className="text-sm font-medium text-ink">
@@ -156,7 +156,7 @@ export function RequestInput({
             </label>
             <span
               id="request-char-count"
-              className={`text-xs tabular-nums ${
+              className={`font-mono text-xs tabular-nums ${
                 overLimit
                   ? 'font-semibold text-missing-text'
                   : nearLimit
@@ -183,7 +183,7 @@ export function RequestInput({
               validationError ? 'request-char-count request-error' : 'request-char-count'
             }
             aria-invalid={validationError !== null}
-            className="mt-2 block w-full resize-y rounded-[var(--radius-md)] border border-border-strong bg-surface px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted"
+            className="field-control mt-2 resize-y px-3.5 py-3 text-[15px] leading-relaxed"
           />
           {validationError && (
             <p
@@ -197,7 +197,7 @@ export function RequestInput({
           )}
         </div>
 
-        <fieldset className="rounded-[var(--radius-md)] border border-border bg-surface-subtle p-4">
+        <fieldset className="rounded-[var(--radius-lg)] border border-border bg-surface-subtle p-4 sm:p-5">
           <legend className="px-1 text-sm font-medium text-ink">
             Who is this for, and what do you need from them? (Optional)
           </legend>
@@ -216,8 +216,8 @@ export function RequestInput({
                   onClick={() => onAudiencePresetChange(selected ? null : chip.id)}
                   className={`chip-btn whitespace-nowrap ${
                     selected
-                      ? 'border-brand bg-brand text-brand-ink'
-                      : 'border-border-strong bg-surface text-ink hover:bg-canvas'
+                      ? 'border-primary bg-primary text-primary-ink'
+                      : 'border-border-control bg-surface text-ink hover:border-border-strong hover:bg-canvas'
                   }`}
                 >
                   {chip.label}
@@ -239,7 +239,7 @@ export function RequestInput({
               value={audienceNote}
               onChange={(event) => onAudienceNoteChange(event.target.value)}
               placeholder="For example: confirm scope and target launch date…"
-              className="block w-full rounded-[var(--radius-md)] border border-border-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted"
+              className="field-control"
             />
           </div>
         </fieldset>
@@ -247,7 +247,7 @@ export function RequestInput({
         {apiError && (
           <div
             role="alert"
-            className={`flex items-start gap-2 rounded-[var(--radius-md)] border px-3.5 py-3 text-sm ${
+            className={`flex items-start gap-2.5 rounded-[var(--radius-md)] border px-4 py-3 text-sm ${
               apiError.kind === 'rate_limited'
                 ? 'border-unclear-border bg-unclear-bg text-unclear-text'
                 : 'border-missing-border bg-missing-bg text-missing-text'
@@ -265,16 +265,21 @@ export function RequestInput({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
           <p className="text-xs text-ink-muted">
             Avoid pasting passwords, personal data, or confidential secrets.
           </p>
           <button
             type="submit"
             disabled={isLoading}
-            className="btn-primary inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isLoading ? 'Analysing…' : 'Analyse request'}
+            <span>{isLoading ? 'Analysing…' : 'Analyse request'}</span>
+            {!isLoading && (
+              <span aria-hidden="true" className="font-mono text-xs leading-none">
+                →
+              </span>
+            )}
           </button>
         </div>
       </form>

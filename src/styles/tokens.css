@@ -1,36 +1,14 @@
 /*
- * BriefReady Design Tokens
- * Status values (Confirmed, Unclear, Missing) MUST never be communicated by
- * colour alone. Always pair colour tokens with a distinct icon and text label.
+ * BriefReady Design Tokens — Calm Editorial Monochrome
+ * Status colours (Confirmed, Unclear, Missing) are the ONLY colour accents.
+ * Status is NEVER communicated by colour alone: always pair with icon + text
+ * label (and solid vs dashed underline on original-request highlights).
  */
 
 :root {
   color-scheme: light dark;
 
-  /* Core brand palette (exact project colours) */
-  --palette-navy: #0b1f3a;
-  --palette-teal: #0e9f9a;
-
-  /* Core status palette (exact project colours) */
-  --palette-confirmed: #16a34a;
-  --palette-unclear: #d97706;
-  --palette-missing: #dc2626;
-
-  /* Neutral grey ramp */
-  --neutral-0: #ffffff;
-  --neutral-50: #f8fafc;
-  --neutral-100: #f1f5f9;
-  --neutral-200: #e2e8f0;
-  --neutral-300: #cbd5e1;
-  --neutral-400: #94a3b8;
-  --neutral-500: #64748b;
-  --neutral-600: #475569;
-  --neutral-700: #334155;
-  --neutral-800: #1e293b;
-  --neutral-900: #111c2e;
-  --neutral-950: #0b1220;
-
-  /* Typography — system font stacks only (no external fonts or CDNs) */
+  /* Typography — system stacks only (no web fonts or CDNs) */
   --font-sans:
     system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
@@ -38,14 +16,17 @@
   /* Type scale */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --leading-tight: 1.25;
-  --leading-normal: 1.5;
-  --leading-relaxed: 1.625;
-  --measure-reading: 70ch;
+  --text-base: 0.96875rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.375rem;
+  --text-title: clamp(1.75rem, 3.2vw, 2.5rem);
+  --leading-tight: 1.18;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.62;
+  --tracking-tight: -0.025em;
+  --tracking-heading: -0.015em;
+  --tracking-mono: 0.06em;
+  --measure-reading: 68ch;
 
   /* Spacing scale (4px / 8px rhythm) */
   --space-1: 0.25rem;
@@ -58,51 +39,52 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
 
-  /* Layout bounds (responsive from 360px up) */
-  --layout-max-width: 72rem;
-  --layout-gutter: clamp(1rem, 3vw, 2rem);
+  /* Layout bounds (~1100px max container, responsive from 360px up) */
+  --layout-max-width: 68.75rem;
+  --layout-gutter: clamp(1rem, 3.5vw, 2.25rem);
 
-  /* Radii */
+  /* Radii (8px cards, crisp sub-radii) */
   --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
 
-  /* Motion */
-  --duration-fast: 120ms;
-  --duration-base: 180ms;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Motion — strictly 150ms colour and opacity transitions */
+  --duration-fast: 150ms;
+  --ease-standard: ease;
 
-  /* Light mode semantic surfaces & ink (WCAG AA+ verified) */
-  --color-canvas: var(--neutral-50);
-  --color-surface: var(--neutral-0);
-  --color-surface-subtle: var(--neutral-100);
-  --color-ink: var(--palette-navy);
-  --color-ink-secondary: var(--neutral-800);
-  --color-ink-muted: var(--neutral-600);
-  --color-border: var(--neutral-200);
-  --color-border-strong: var(--neutral-500);
+  /* Light mode monochrome surfaces, ink & borders (WCAG AA/AAA verified) */
+  --color-canvas: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #fafafa;
+  --color-ink: #0a0a0a;
+  --color-ink-secondary: #262626;
+  --color-ink-muted: #525252;
+  --color-border: #e5e5e5;
+  --color-border-control: #737373;
+  --color-border-strong: #0a0a0a;
 
-  /* Brand & action tokens (light mode) */
-  --color-brand: var(--palette-navy);
-  --color-brand-ink: var(--neutral-0);
-  --color-accent: var(--palette-teal);
-  --color-accent-ink: var(--palette-navy);
-  --color-accent-text: #0a6e6b;
-  --color-accent-surface: #f0fdfa;
-  --color-focus: #0b6e6a;
+  /* Primary action tokens (light: solid black, white text) */
+  --color-primary: #0a0a0a;
+  --color-primary-ink: #ffffff;
+  --color-focus: #0a0a0a;
 
-  /* Status tokens (light mode: AA+ text on tint and surface) */
-  --color-confirmed: var(--palette-confirmed);
+  /* Neutral status tokens ("Not assessed", "Not stated") */
+  --color-neutral-bg: #f5f5f5;
+  --color-neutral-text: #404040;
+  --color-neutral-border: #d4d4d4;
+
+  /* Status tokens (light mode: AA/AAA text + >=3:1 icon/underline contrast) */
+  --color-confirmed: #15803d;
   --color-confirmed-text: #166534;
   --color-confirmed-bg: #f0fdf4;
   --color-confirmed-border: #86efac;
 
-  --color-unclear: var(--palette-unclear);
+  --color-unclear: #b45309;
   --color-unclear-text: #92400e;
   --color-unclear-bg: #fffbeb;
   --color-unclear-border: #fcd34d;
 
-  --color-missing: var(--palette-missing);
+  --color-missing: #b91c1c;
   --color-missing-text: #991b1b;
   --color-missing-bg: #fef2f2;
   --color-missing-border: #fca5a5;
@@ -110,39 +92,41 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Dark mode semantic surfaces & ink (WCAG AA+ verified) */
-    --color-canvas: var(--neutral-950);
-    --color-surface: var(--neutral-900);
-    --color-surface-subtle: #17243a;
-    --color-ink: var(--neutral-100);
-    --color-ink-secondary: var(--neutral-300);
-    --color-ink-muted: var(--neutral-400);
-    --color-border: #24334a;
-    --color-border-strong: var(--neutral-500);
+    /* Dark mode monochrome surfaces, ink & borders (WCAG AA/AAA verified) */
+    --color-canvas: #000000;
+    --color-surface: #0a0a0a;
+    --color-surface-subtle: #141414;
+    --color-ink: #fafafa;
+    --color-ink-secondary: #e5e5e5;
+    --color-ink-muted: #a3a3a3;
+    --color-border: #262626;
+    --color-border-control: #737373;
+    --color-border-strong: #fafafa;
 
-    /* Brand & action tokens (dark mode) */
-    --color-brand: var(--palette-navy);
-    --color-brand-ink: var(--neutral-100);
-    --color-accent: #2dd4bf;
-    --color-accent-ink: var(--palette-navy);
-    --color-accent-text: #2dd4bf;
-    --color-accent-surface: #0a2e2c;
-    --color-focus: #2dd4bf;
+    /* Primary action tokens (dark: solid white, black text) */
+    --color-primary: #ffffff;
+    --color-primary-ink: #000000;
+    --color-focus: #fafafa;
 
-    /* Status tokens (dark mode: AA+ text on tinted dark surface) */
+    /* Neutral status tokens ("Not assessed", "Not stated") */
+    --color-neutral-bg: #141414;
+    --color-neutral-text: #d4d4d4;
+    --color-neutral-border: #404040;
+
+    /* Status tokens (dark mode: AA/AAA text + >=3:1 icon/underline contrast) */
     --color-confirmed: #4ade80;
     --color-confirmed-text: #4ade80;
-    --color-confirmed-bg: #0a2818;
+    --color-confirmed-bg: #052e16;
     --color-confirmed-border: #166534;
 
     --color-unclear: #fbbf24;
     --color-unclear-text: #fbbf24;
-    --color-unclear-bg: #2c1a06;
+    --color-unclear-bg: #2a1805;
     --color-unclear-border: #92400e;
 
     --color-missing: #f87171;
     --color-missing-text: #f87171;
-    --color-missing-bg: #2d0f12;
+    --color-missing-bg: #2d0a0a;
     --color-missing-border: #991b1b;
   }
 }
