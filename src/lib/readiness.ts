@@ -43,7 +43,7 @@ export const PHASE_RULES: readonly PhaseRule[] = [
     id: 'delivery',
     name: 'Delivery',
     decisionIds: ['hosting_domain', 'post_launch_support', 'deadline'],
-    categories: ['responsibility'],
+    categories: ['responsibility', 'date'],
   },
 ];
 
@@ -60,18 +60,25 @@ function itemMatchesPhase(item: EditableReviewItem, rule: PhaseRule): boolean {
 
 /**
  * Computes readiness across the 5 project phases.
- * A phase is "blocked" whenever any mapped item is Unclear or Missing; otherwise "ready".
+ * - Any mapped Unclear or Missing item marks a phase "blocked".
+ * - When `aiUsed` is false and a phase has no known blockers, it is marked
+ *   "not_assessed" rather than "ready" because missing decisions are unknown.
  */
-export function calculateReadiness(items: readonly EditableReviewItem[]): PhaseReadiness[] {
+export function calculateReadiness(
+  items: readonly EditableReviewItem[],
+  aiUsed = true,
+): PhaseReadiness[] {
   return PHASE_RULES.map((rule) => {
     const blockers = items.filter(
       (item) =>
         (item.label === 'unclear' || item.label === 'missing') && itemMatchesPhase(item, rule),
     );
+    const status: PhaseReadiness['status'] =
+      blockers.length > 0 ? 'blocked' : aiUsed ? 'ready' : 'not_assessed';
     return {
       id: rule.id,
       name: rule.name,
-      status: blockers.length > 0 ? 'blocked' : 'ready',
+      status,
       blockers,
     };
   });

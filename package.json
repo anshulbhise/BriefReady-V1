@@ -13,7 +13,8 @@
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "fixtures": "node scripts/run-fixtures.mjs"
+    "fixtures": "node scripts/run-fixtures.mjs",
+    "check:ai": "node scripts/check-ai.mjs"
   },
   "dependencies": {
     "@google/genai": "3.12.0",

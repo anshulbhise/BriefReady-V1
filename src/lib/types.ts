@@ -13,7 +13,7 @@ export type PhaseId = 'discovery' | 'content' | 'build' | 'review' | 'delivery';
 export interface PhaseReadiness {
   readonly id: PhaseId;
   readonly name: string;
-  readonly status: 'ready' | 'blocked';
+  readonly status: 'ready' | 'blocked' | 'not_assessed';
   readonly blockers: readonly EditableReviewItem[];
 }
 

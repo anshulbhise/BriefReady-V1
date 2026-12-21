@@ -86,7 +86,10 @@ export function App() {
 
   const hasResults = analysedRequest !== null && meta !== null;
 
-  const readinessPhases = useMemo(() => calculateReadiness(items), [items]);
+  const readinessPhases = useMemo(
+    () => calculateReadiness(items, meta?.aiUsed ?? true),
+    [items, meta?.aiUsed],
+  );
   const generatedBrief = useMemo(() => buildBrief(items), [items]);
   const briefText = manualBriefText ?? generatedBrief.text;
   const isBriefEdited = manualBriefText !== null;

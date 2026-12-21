@@ -5,6 +5,7 @@ import {
   MAX_REASON_CHARS,
   MAX_TITLE_CHARS,
   ReviewItemSchema,
+  type AiFailureCode,
   type AnalyzeResponse,
   type ReviewItem,
 } from '../../shared/schemas.js';
@@ -139,6 +140,7 @@ export interface ValidateAnalysisInput {
   readonly rulesItems: readonly ReviewItem[];
   readonly aiRaw: unknown;
   readonly aiAvailable: boolean;
+  readonly aiFailureCode?: AiFailureCode;
 }
 
 /**
@@ -158,6 +160,7 @@ export function validateAndMergeAnalysis(input: ValidateAnalysisInput): AnalyzeR
       items: finaliseItems(input.rulesItems, warnings),
       meta: {
         aiUsed: false,
+        aiStatus: input.aiFailureCode ?? 'unknown',
         droppedItems: 0,
         warnings,
       },
@@ -171,6 +174,7 @@ export function validateAndMergeAnalysis(input: ValidateAnalysisInput): AnalyzeR
       items: finaliseItems(input.rulesItems, warnings),
       meta: {
         aiUsed: false,
+        aiStatus: 'invalid_json',
         droppedItems: 0,
         warnings,
       },
@@ -281,6 +285,7 @@ export function validateAndMergeAnalysis(input: ValidateAnalysisInput): AnalyzeR
     items: finaliseItems(combined, warnings),
     meta: {
       aiUsed: true,
+      aiStatus: 'ok',
       droppedItems,
       warnings,
     },

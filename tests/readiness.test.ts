@@ -96,4 +96,45 @@ describe('calculateReadiness', () => {
     expect(resolved.find((p) => p.id === 'discovery')?.status).toBe('ready');
     expect(resolved.find((p) => p.id === 'delivery')?.status).toBe('ready');
   });
+
+  it('maps date category items without decisionId to Delivery as well as Discovery', () => {
+    const phases = calculateReadiness([
+      makeItem({
+        id: 'd1',
+        label: 'unclear',
+        decisionId: null,
+        category: 'date',
+        quote: 'ASAP',
+        start: 0,
+        end: 4,
+        title: 'Unclear term: "ASAP"',
+      }),
+    ]);
+    expect(phases.find((p) => p.id === 'discovery')?.status).toBe('blocked');
+    expect(phases.find((p) => p.id === 'delivery')?.status).toBe('blocked');
+    expect(phases.find((p) => p.id === 'delivery')?.blockers.map((b) => b.id)).toEqual(['d1']);
+  });
+
+  it('marks unblocked phases as not_assessed when aiUsed is false while keeping blocked phases blocked', () => {
+    const phases = calculateReadiness(
+      [
+        makeItem({
+          id: 'd1',
+          label: 'unclear',
+          decisionId: null,
+          category: 'date',
+          quote: 'ASAP',
+          start: 0,
+          end: 4,
+          title: 'Unclear term: "ASAP"',
+        }),
+      ],
+      false,
+    );
+    expect(phases.find((p) => p.id === 'discovery')?.status).toBe('blocked');
+    expect(phases.find((p) => p.id === 'delivery')?.status).toBe('blocked');
+    expect(phases.find((p) => p.id === 'content')?.status).toBe('not_assessed');
+    expect(phases.find((p) => p.id === 'build')?.status).toBe('not_assessed');
+    expect(phases.find((p) => p.id === 'review')?.status).toBe('not_assessed');
+  });
 });

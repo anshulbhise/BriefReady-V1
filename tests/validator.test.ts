@@ -76,6 +76,7 @@ describe('validateAndMergeAnalysis', () => {
     });
 
     expect(result.meta.aiUsed).toBe(true);
+    expect(result.meta.aiStatus).toBe('ok');
     expect(result.meta.droppedItems).toBe(2);
     expect(result.items.some((i) => i.title === 'Real item')).toBe(true);
     expect(result.items.some((i) => i.title === 'Hallucinated item')).toBe(false);
@@ -122,6 +123,7 @@ describe('validateAndMergeAnalysis', () => {
     });
 
     expect(result.meta.aiUsed).toBe(false);
+    expect(result.meta.aiStatus).toBe('invalid_json');
     expect(result.meta.warnings).toContain(AI_FALLBACK_WARNING);
     expect(result.items.filter((i) => i.label === 'missing')).toHaveLength(0);
     expect(result.items).toHaveLength(1);
@@ -206,6 +208,7 @@ describe('validateAndMergeAnalysis', () => {
     });
 
     expect(result.meta.aiUsed).toBe(false);
+    expect(result.meta.aiStatus).toBe('unknown');
     expect(result.meta.droppedItems).toBe(0);
     expect(result.meta.warnings).toContain(AI_FALLBACK_WARNING);
     expect(result.items.filter((i) => i.label === 'missing')).toHaveLength(0);

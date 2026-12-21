@@ -4,6 +4,7 @@ import {
   MAX_REASON_CHARS,
   MAX_TITLE_CHARS,
   REVIEW_CATEGORIES,
+  type AiStatusCode,
   type AnalyzeResponse,
   type ReviewItem,
 } from '../../shared/schemas';
@@ -45,6 +46,19 @@ interface ResultsWorkbenchProps {
 const HIGHLIGHT_STYLES: Readonly<Record<'confirmed' | 'unclear', string>> = {
   confirmed: 'bg-confirmed-bg text-confirmed-text border-b-2 border-confirmed',
   unclear: 'bg-unclear-bg text-unclear-text border-b-2 border-unclear',
+};
+
+const AI_STATUS_MESSAGES: Readonly<Record<AiStatusCode, string>> = {
+  ok: '',
+  key_missing: 'The server is missing its AI API key configuration.',
+  model_not_found: 'The configured AI model was not found or does not support JSON output.',
+  auth_failed: 'The AI provider rejected the server API credentials.',
+  quota_or_rate: 'The AI provider quota or rate limit was reached.',
+  timeout: 'The AI check took too long and timed out.',
+  blocked_response: 'The AI provider blocked the response for this request.',
+  invalid_json: 'The AI provider returned an unreadable response.',
+  network: 'Could not reach the AI provider over the network.',
+  unknown: 'The AI check failed for an unknown reason.',
 };
 
 const ACTIVE_HIGHLIGHT_RING = 'ring-2 ring-focus ring-offset-1 ring-offset-surface';
@@ -332,9 +346,10 @@ export function ResultsWorkbench({
           <div className="min-w-0">
             <p className="font-semibold">AI check unavailable — showing rules-only results</p>
             <p className="mt-0.5">
-              {meta.warnings[0] ??
-                'Only deterministic rule checks ran. Missing decisions could not be determined automatically.'}
+              {AI_STATUS_MESSAGES[meta.aiStatus] || AI_STATUS_MESSAGES.unknown} Only rule-based
+              checks ran, and missing decisions could not be determined.
             </p>
+            <p className="mt-1 font-mono text-xs">Code: {meta.aiStatus}</p>
           </div>
         </div>
       )}
@@ -558,7 +573,7 @@ export function ResultsWorkbench({
         <div className="rounded-[var(--radius-md)] border border-border bg-surface-subtle p-4 lg:sticky lg:top-4">
           <h3 className="text-sm font-semibold text-ink">Original request with highlights</h3>
           <p className="mt-0.5 text-xs text-ink-muted">
-            Rendered directly from exact character offsets.
+            Highlighted words link to items on the right.
           </p>
           <div className="mt-3 max-h-[34rem] overflow-y-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] border border-border bg-surface p-4 text-sm leading-relaxed text-ink">
             {segments.map((segment) => {

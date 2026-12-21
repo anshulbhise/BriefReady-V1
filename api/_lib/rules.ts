@@ -7,7 +7,7 @@ interface VagueTermRule {
   readonly term: string;
   readonly pattern: RegExp;
   readonly category: ReviewCategory;
-  readonly reason: string;
+  readonly explanation: string;
 }
 
 function escapeRegExp(value: string): string {
@@ -26,7 +26,7 @@ function makePhraseRule(
     term,
     pattern: new RegExp(`\\b${escaped}${suffix}`, 'gi'),
     category,
-    reason: `"${term}" ${explanation}`,
+    explanation,
   };
 }
 
@@ -203,7 +203,7 @@ export function runRulesEngine(original: string): ReviewItem[] {
           quote: located.quote,
           start: located.start,
           end: located.end,
-          reason: sanitiseField(rule.reason, MAX_REASON_CHARS),
+          reason: sanitiseField(`"${located.quote}" ${rule.explanation}`, MAX_REASON_CHARS),
           source: 'request',
           decisionId: null,
         });

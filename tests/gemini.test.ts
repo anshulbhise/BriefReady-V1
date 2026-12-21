@@ -1,7 +1,9 @@
 import { ApiError } from '@google/genai';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  AiFailureError,
   buildUntrustedUserPrompt,
+  classifyAiError,
   createGeminiAnalyzer,
   SYSTEM_INSTRUCTION,
 } from '../api/_lib/gemini';
@@ -64,7 +66,7 @@ describe('createGeminiAnalyzer', () => {
       model: 'gemini-3.8-flash',
       generate: fail4xx,
     });
-    await expect(analyzer4xx.analyze({ request: 'Build a site.' })).rejects.toThrow(ApiError);
+    await expect(analyzer4xx.analyze({ request: 'Build a site.' })).rejects.toThrow(AiFailureError);
     expect(fail4xx).toHaveBeenCalledTimes(1);
   });
 
@@ -85,7 +87,65 @@ describe('createGeminiAnalyzer', () => {
       generate: slowGenerate,
     });
 
-    await expect(analyzer.analyze({ request: 'Build a site.' })).rejects.toThrow();
+    await expect(analyzer.analyze({ request: 'Build a site.' })).rejects.toMatchObject({
+      code: 'timeout',
+    });
     expect(slowGenerate).toHaveBeenCalledTimes(1);
+  });
+
+  it('classifies blocked responses, key_missing, auth_failed, model_not_found, quota_or_rate, invalid_json, network, and unknown', async () => {
+    expect(classifyAiError(new ApiError({ message: 'Forbidden', status: 403 }))).toEqual({
+      code: 'auth_failed',
+      httpStatus: 403,
+    });
+    expect(classifyAiError(new ApiError({ message: 'Not found', status: 404 }))).toEqual({
+      code: 'model_not_found',
+      httpStatus: 404,
+    });
+    expect(
+      classifyAiError(
+        new ApiError({ message: 'Structured outputs not supported by model', status: 400 }),
+      ),
+    ).toEqual({
+      code: 'model_not_found',
+      httpStatus: 400,
+    });
+    expect(classifyAiError(new ApiError({ message: 'Quota exceeded', status: 429 }))).toEqual({
+      code: 'quota_or_rate',
+      httpStatus: 429,
+    });
+    expect(classifyAiError(new TypeError('fetch failed'))).toEqual({
+      code: 'network',
+      httpStatus: null,
+    });
+    expect(classifyAiError(new Error('weird failure'))).toEqual({
+      code: 'unknown',
+      httpStatus: null,
+    });
+
+    const missingKeyAnalyzer = createGeminiAnalyzer({ apiKey: '   ', model: 'gemini-3.8-flash' });
+    await expect(missingKeyAnalyzer.analyze({ request: 'Build a site.' })).rejects.toMatchObject({
+      code: 'key_missing',
+    });
+
+    const blockedAnalyzer = createGeminiAnalyzer({
+      apiKey: 'dummy',
+      model: 'gemini-3.8-flash',
+      generate: vi.fn().mockResolvedValueOnce({
+        promptFeedback: { blockReason: 'SAFETY' },
+      }),
+    });
+    await expect(blockedAnalyzer.analyze({ request: 'Build a site.' })).rejects.toMatchObject({
+      code: 'blocked_response',
+    });
+
+    const invalidJsonAnalyzer = createGeminiAnalyzer({
+      apiKey: 'dummy',
+      model: 'gemini-3.8-flash',
+      generate: vi.fn().mockResolvedValue({ text: '{bad json' }),
+    });
+    await expect(invalidJsonAnalyzer.analyze({ request: 'Build a site.' })).rejects.toMatchObject({
+      code: 'invalid_json',
+    });
   });
 });

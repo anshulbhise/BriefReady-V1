@@ -69,7 +69,7 @@ describe('XSS protection across API and React rendering', () => {
         source: 'request' | 'user';
         decisionId: null;
       }[];
-      meta: { aiUsed: boolean; droppedItems: number; warnings: string[] };
+      meta: { aiUsed: boolean; aiStatus: 'ok'; droppedItems: number; warnings: string[] };
     };
 
     const aiItem = data.items.find((item) => item.id === 'ai-item-1');

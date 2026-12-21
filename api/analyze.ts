@@ -1,6 +1,7 @@
-import { AnalyzeRequestSchema, MAX_BODY_BYTES } from '../shared/schemas.js';
+import { randomUUID } from 'node:crypto';
+import { AnalyzeRequestSchema, MAX_BODY_BYTES, type AiFailureCode } from '../shared/schemas.js';
 import { getServerEnv, ServerConfigError } from './_lib/env.js';
-import { createGeminiAnalyzer, type AiAnalyzer } from './_lib/gemini.js';
+import { classifyAiError, createGeminiAnalyzer, type AiAnalyzer } from './_lib/gemini.js';
 import { isSameOriginRequest, jsonResponse } from './_lib/http.js';
 import { normaliseRequest } from './_lib/normalise.js';
 import { createRateLimiter, extractClientIp, type RateLimiter } from './_lib/rateLimit.js';
@@ -128,6 +129,7 @@ export function createAnalyzeHandler(deps: AnalyzeHandlerDependencies = {}) {
       return jsonResponse({ error: 'Invalid request payload.' }, 400);
     }
 
+    const requestId = randomUUID();
     let analyzer: AiAnalyzer;
     if (deps.analyzer) {
       analyzer = deps.analyzer;
@@ -140,8 +142,14 @@ export function createAnalyzeHandler(deps: AnalyzeHandlerDependencies = {}) {
         });
       } catch (error) {
         if (error instanceof ServerConfigError) {
+          const hasKey = Boolean(process.env['GEMINI_API_KEY']?.trim());
+          const code: AiFailureCode = hasKey ? 'model_not_found' : 'key_missing';
+          console.error(JSON.stringify({ event: 'ai_failure', requestId, code, httpStatus: 503 }));
           return jsonResponse({ error: 'Service unavailable.' }, 503);
         }
+        console.error(
+          JSON.stringify({ event: 'ai_failure', requestId, code: 'unknown', httpStatus: 500 }),
+        );
         return jsonResponse({ error: 'Internal server error.' }, 500);
       }
     }
@@ -152,15 +160,26 @@ export function createAnalyzeHandler(deps: AnalyzeHandlerDependencies = {}) {
 
     let aiRaw: unknown;
     let aiAvailable: boolean;
+    let aiFailureCode: AiFailureCode | undefined;
     try {
       aiRaw = await analyzer.analyze({
         request: normalised,
         audience: parsedBody.data.audience,
       });
       aiAvailable = true;
-    } catch {
+    } catch (error) {
+      const classified = classifyAiError(error);
       aiRaw = null;
       aiAvailable = false;
+      aiFailureCode = classified.code;
+      console.error(
+        JSON.stringify({
+          event: 'ai_failure',
+          requestId,
+          code: classified.code,
+          httpStatus: classified.httpStatus,
+        }),
+      );
     }
 
     const result = validateAndMergeAnalysis({
@@ -168,7 +187,19 @@ export function createAnalyzeHandler(deps: AnalyzeHandlerDependencies = {}) {
       rulesItems,
       aiRaw,
       aiAvailable,
+      ...(aiFailureCode !== undefined ? { aiFailureCode } : {}),
     });
+
+    if (result.meta.aiUsed === false && aiFailureCode === undefined) {
+      console.error(
+        JSON.stringify({
+          event: 'ai_failure',
+          requestId,
+          code: result.meta.aiStatus,
+          httpStatus: null,
+        }),
+      );
+    }
 
     return jsonResponse(result, 200);
   };

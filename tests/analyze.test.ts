@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { ApiError } from '@google/genai';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAnalyzeHandler, GET, POST } from '../api/analyze';
 import { createRateLimiter } from '../api/_lib/rateLimit';
 import { AI_FALLBACK_WARNING } from '../api/_lib/validator';
@@ -128,26 +129,40 @@ describe('POST /api/analyze HTTP rules', () => {
     expect(body).toEqual({ error: 'Service unavailable.' });
   });
 
-  it('falls back to rules-only output with warning when Gemini call throws', async () => {
+  it('falls back to rules-only output with fixed aiStatus code and logs no provider text when Gemini call throws', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const handler = createAnalyzeHandler({
       rateLimiter: createRateLimiter(),
       analyzer: {
         async analyze() {
-          throw new Error('upstream provider secret error detail');
+          throw new ApiError({ message: 'upstream provider secret error detail', status: 429 });
         },
       },
     });
 
-    const res = await handler(makePostRequest({ request: 'Build a modern website quickly.' }));
-    const raw = (await res.json()) as unknown;
-    const parsed = AnalyzeResponseSchema.parse(raw);
+    try {
+      const res = await handler(makePostRequest({ request: 'Build a modern website quickly.' }));
+      const raw = (await res.json()) as unknown;
+      const parsed = AnalyzeResponseSchema.parse(raw);
 
-    expect(res.status).toBe(200);
-    expect(parsed.meta.aiUsed).toBe(false);
-    expect(parsed.meta.warnings).toContain(AI_FALLBACK_WARNING);
-    expect(JSON.stringify(parsed)).not.toContain('upstream provider secret error detail');
-    expect(parsed.items.filter((i) => i.label === 'missing')).toHaveLength(0);
-    expect(parsed.items.filter((i) => i.label === 'unclear').length).toBeGreaterThanOrEqual(2);
+      expect(res.status).toBe(200);
+      expect(parsed.meta.aiUsed).toBe(false);
+      expect(parsed.meta.aiStatus).toBe('quota_or_rate');
+      expect(parsed.meta.warnings).toContain(AI_FALLBACK_WARNING);
+      expect(JSON.stringify(parsed)).not.toContain('upstream provider secret error detail');
+      expect(parsed.items.filter((i) => i.label === 'missing')).toHaveLength(0);
+      expect(parsed.items.filter((i) => i.label === 'unclear').length).toBeGreaterThanOrEqual(2);
+
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      const logged = String(errorSpy.mock.calls[0]?.[0] ?? '');
+      expect(logged).toContain('quota_or_rate');
+      expect(logged).toContain('429');
+      expect(logged).toContain('requestId');
+      expect(logged).not.toContain('upstream provider secret error detail');
+      expect(logged).not.toContain('Build a modern website quickly');
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });
 

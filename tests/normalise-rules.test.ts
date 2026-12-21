@@ -21,6 +21,9 @@ describe('runRulesEngine', () => {
     expect(unclearQuotes).toContain('something like');
     expect(unclearQuotes).toContain('ASAP');
 
+    const asapItem = items.find((i) => i.quote === 'ASAP');
+    expect(asapItem?.reason).toContain('"ASAP"');
+
     for (const item of items) {
       expect(item.start).not.toBeNull();
       expect(item.end).not.toBeNull();

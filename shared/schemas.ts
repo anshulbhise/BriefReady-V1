@@ -16,6 +16,18 @@ export const REVIEW_CATEGORIES = [
 ] as const;
 export const REVIEW_SOURCES = ['request', 'user'] as const;
 export const DECISION_STATUSES = ['settled', 'vague', 'not_stated'] as const;
+export const AI_FAILURE_CODES = [
+  'key_missing',
+  'model_not_found',
+  'auth_failed',
+  'quota_or_rate',
+  'timeout',
+  'blocked_response',
+  'invalid_json',
+  'network',
+  'unknown',
+] as const;
+export const AI_STATUS_CODES = ['ok', ...AI_FAILURE_CODES] as const;
 
 export const MAX_REQUEST_CHARS = 8000;
 export const MAX_AUDIENCE_WHO_CHARS = 100;
@@ -30,6 +42,11 @@ export const ReviewLabelSchema = z.enum(REVIEW_LABELS);
 export const ReviewCategorySchema = z.enum(REVIEW_CATEGORIES);
 export const ReviewSourceSchema = z.enum(REVIEW_SOURCES);
 export const DecisionStatusSchema = z.enum(DECISION_STATUSES);
+export const AiFailureCodeSchema = z.enum(AI_FAILURE_CODES);
+export const AiStatusCodeSchema = z.enum(AI_STATUS_CODES);
+
+export type AiFailureCode = z.infer<typeof AiFailureCodeSchema>;
+export type AiStatusCode = z.infer<typeof AiStatusCodeSchema>;
 
 export const ReviewItemSchema = z
   .strictObject({
@@ -102,6 +119,7 @@ export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;
 
 export const AnalyzeMetaSchema = z.strictObject({
   aiUsed: z.boolean(),
+  aiStatus: AiStatusCodeSchema,
   droppedItems: z.number().int().nonnegative(),
   warnings: z.array(z.string().max(MAX_REASON_CHARS)),
 });

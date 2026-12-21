@@ -1,6 +1,11 @@
 import { ApiError, GoogleGenAI, Type, type Schema } from '@google/genai';
 import { DECISION_CATALOGUE, DECISION_IDS } from '../../shared/catalogue.js';
-import { DECISION_STATUSES, REVIEW_CATEGORIES, type AnalyzeRequest } from '../../shared/schemas.js';
+import {
+  DECISION_STATUSES,
+  REVIEW_CATEGORIES,
+  type AiFailureCode,
+  type AnalyzeRequest,
+} from '../../shared/schemas.js';
 
 export interface AiAnalysisInput {
   readonly request: string;
@@ -9,6 +14,12 @@ export interface AiAnalysisInput {
 
 export interface AiAnalyzer {
   analyze(input: AiAnalysisInput): Promise<unknown>;
+}
+
+export interface GeminiGenerateResult {
+  readonly text?: string | undefined;
+  readonly promptFeedback?: { readonly blockReason?: string | undefined } | undefined;
+  readonly candidates?: readonly { readonly finishReason?: string | undefined }[] | undefined;
 }
 
 export interface GeminiClientOptions {
@@ -23,7 +34,7 @@ export interface GeminiClientOptions {
     responseMimeType: string;
     responseSchema: Schema;
     abortSignal: AbortSignal;
-  }) => Promise<{ text?: string | undefined }>;
+  }) => Promise<GeminiGenerateResult>;
 }
 
 const DEFAULT_TIMEOUT_MS = 20_000;
@@ -117,25 +128,164 @@ export function buildUntrustedUserPrompt(input: AiAnalysisInput): string {
   return parts.join('\n\n');
 }
 
-function isRetryableServerError(error: unknown): boolean {
+const BLOCKED_FINISH_REASONS: ReadonlySet<string> = new Set([
+  'SAFETY',
+  'RECITATION',
+  'BLOCKLIST',
+  'PROHIBITED_CONTENT',
+  'SPII',
+  'IMAGE_SAFETY',
+]);
+
+const NETWORK_ERROR_CODES: ReadonlySet<string> = new Set([
+  'ENOTFOUND',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'EAI_AGAIN',
+  'UND_ERR_SOCKET',
+]);
+
+const TIMEOUT_ERROR_CODES: ReadonlySet<string> = new Set(['ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT']);
+
+export class AiFailureError extends Error {
+  readonly code: AiFailureCode;
+  readonly httpStatus: number | null;
+
+  constructor(code: AiFailureCode, httpStatus: number | null = null) {
+    super(code);
+    this.name = 'AiFailureError';
+    this.code = code;
+    this.httpStatus = httpStatus;
+  }
+}
+
+function getNumericStatus(error: unknown): number | null {
   if (error instanceof ApiError) {
-    return error.status >= 500 && error.status <= 599;
+    return error.status;
   }
   if (typeof error === 'object' && error !== null && 'status' in error) {
     const status = (error as { status: unknown }).status;
-    return typeof status === 'number' && status >= 500 && status <= 599;
+    return typeof status === 'number' && Number.isInteger(status) ? status : null;
   }
-  return false;
+  return null;
 }
 
-class InvalidAiJsonError extends Error {
-  constructor() {
-    super('Invalid AI JSON response.');
-    this.name = 'InvalidAiJsonError';
+function getErrorCodeProp(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null) {
+    return null;
   }
+  if ('code' in error && typeof (error as { code: unknown }).code === 'string') {
+    return (error as { code: string }).code;
+  }
+  if ('cause' in error) {
+    const cause = (error as { cause: unknown }).cause;
+    if (
+      typeof cause === 'object' &&
+      cause !== null &&
+      'code' in cause &&
+      typeof (cause as { code: unknown }).code === 'string'
+    ) {
+      return (cause as { code: string }).code;
+    }
+  }
+  return null;
+}
+
+function isRetryableServerError(error: unknown): boolean {
+  const status = getNumericStatus(error);
+  return status !== null && status >= 500 && status <= 599;
+}
+
+/**
+ * Classifies an AI client error into a fixed safe diagnostic code plus optional
+ * HTTP status. Never returns raw provider messages or secret values.
+ */
+export function classifyAiError(error: unknown): {
+  code: AiFailureCode;
+  httpStatus: number | null;
+} {
+  if (error instanceof AiFailureError) {
+    return { code: error.code, httpStatus: error.httpStatus };
+  }
+
+  if (error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')) {
+    return { code: 'timeout', httpStatus: null };
+  }
+
+  const status = getNumericStatus(error);
+  if (status !== null) {
+    if (status === 401 || status === 403) {
+      return { code: 'auth_failed', httpStatus: status };
+    }
+    if (status === 404) {
+      return { code: 'model_not_found', httpStatus: status };
+    }
+    if (status === 429) {
+      return { code: 'quota_or_rate', httpStatus: status };
+    }
+    if (status === 408 || status === 504) {
+      return { code: 'timeout', httpStatus: status };
+    }
+    if (status === 400 && error instanceof Error) {
+      const msg = error.message.toLowerCase();
+      if (msg.includes('api key') || msg.includes('api_key') || msg.includes('unauthenticated')) {
+        return { code: 'auth_failed', httpStatus: status };
+      }
+      if (
+        msg.includes('model') ||
+        msg.includes('not found') ||
+        msg.includes('not supported') ||
+        msg.includes('json')
+      ) {
+        return { code: 'model_not_found', httpStatus: status };
+      }
+    }
+    return { code: 'unknown', httpStatus: status };
+  }
+
+  const sysCode = getErrorCodeProp(error);
+  if (sysCode !== null) {
+    if (TIMEOUT_ERROR_CODES.has(sysCode)) {
+      return { code: 'timeout', httpStatus: null };
+    }
+    if (NETWORK_ERROR_CODES.has(sysCode)) {
+      return { code: 'network', httpStatus: null };
+    }
+  }
+
+  if (error instanceof TypeError) {
+    return { code: 'network', httpStatus: null };
+  }
+
+  return { code: 'unknown', httpStatus: null };
+}
+
+function isBlockedResponse(response: GeminiGenerateResult): boolean {
+  const blockReason = response.promptFeedback?.blockReason;
+  if (blockReason && blockReason !== 'BLOCKED_REASON_UNSPECIFIED') {
+    return true;
+  }
+  const finishReason = response.candidates?.[0]?.finishReason;
+  return finishReason !== undefined && BLOCKED_FINISH_REASONS.has(finishReason);
 }
 
 export function createGeminiAnalyzer(options: GeminiClientOptions): AiAnalyzer {
+  if (options.apiKey.trim().length === 0) {
+    return {
+      async analyze(): Promise<unknown> {
+        throw new AiFailureError('key_missing', null);
+      },
+    };
+  }
+
+  if (options.model.trim().length === 0) {
+    return {
+      async analyze(): Promise<unknown> {
+        throw new AiFailureError('model_not_found', null);
+      },
+    };
+  }
+
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const sdkGenerate =
     options.generate ??
@@ -149,7 +299,7 @@ export function createGeminiAnalyzer(options: GeminiClientOptions): AiAnalyzer {
         responseMimeType: string;
         responseSchema: Schema;
         abortSignal: AbortSignal;
-      }) => {
+      }): Promise<GeminiGenerateResult> => {
         const response = await ai.models.generateContent({
           model: params.model,
           contents: params.contents,
@@ -161,7 +311,15 @@ export function createGeminiAnalyzer(options: GeminiClientOptions): AiAnalyzer {
             abortSignal: params.abortSignal,
           },
         });
-        return { text: response.text };
+        return {
+          text: response.text,
+          promptFeedback: response.promptFeedback
+            ? { blockReason: response.promptFeedback.blockReason }
+            : undefined,
+          candidates: response.candidates?.map((candidate) => ({
+            finishReason: candidate.finishReason,
+          })),
+        };
       };
     })();
 
@@ -180,15 +338,19 @@ export function createGeminiAnalyzer(options: GeminiClientOptions): AiAnalyzer {
         abortSignal: controller.signal,
       });
 
+      if (isBlockedResponse(response)) {
+        throw new AiFailureError('blocked_response', null);
+      }
+
       const rawText = response.text;
       if (typeof rawText !== 'string' || rawText.trim().length === 0) {
-        throw new InvalidAiJsonError();
+        throw new AiFailureError('invalid_json', null);
       }
 
       try {
         return JSON.parse(rawText) as unknown;
       } catch {
-        throw new InvalidAiJsonError();
+        throw new AiFailureError('invalid_json', null);
       }
     } finally {
       clearTimeout(timer);
@@ -205,14 +367,17 @@ export function createGeminiAnalyzer(options: GeminiClientOptions): AiAnalyzer {
           return await callOnce(contents);
         } catch (error) {
           lastError = error;
-          const canRetry = error instanceof InvalidAiJsonError || isRetryableServerError(error);
+          const isInvalidJson = error instanceof AiFailureError && error.code === 'invalid_json';
+          const canRetry = isInvalidJson || isRetryableServerError(error);
           if (!canRetry || attempt === 1) {
-            throw error;
+            const classified = classifyAiError(error);
+            throw new AiFailureError(classified.code, classified.httpStatus);
           }
         }
       }
 
-      throw lastError ?? new InvalidAiJsonError();
+      const classified = classifyAiError(lastError);
+      throw new AiFailureError(classified.code, classified.httpStatus);
     },
   };
 }

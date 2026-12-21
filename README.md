@@ -31,6 +31,7 @@ BriefReady turns one messy project request (chat or email text) into an editable
 | Run locally (front end + `/api`) | `npm run dev` |
 | Run unit & XSS tests | `npm test` |
 | Run 8 analysis fixtures (mocked AI) | `npm run fixtures` |
+| Check live AI config & model | `npm run check:ai` |
 | Lint and format check | `npm run lint` |
 | Format code | `npm run format` |
 | Typecheck + production build | `npm run build` |
