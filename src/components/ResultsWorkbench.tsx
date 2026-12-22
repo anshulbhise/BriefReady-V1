@@ -15,6 +15,7 @@ import {
   STATUS_LABELS,
   type EditableReviewItem,
 } from '../lib/types';
+import { AutoGrowTextarea } from './AutoGrowTextarea';
 import {
   AlertTriangleIcon,
   CheckCircleIcon,
@@ -762,15 +763,14 @@ export function ResultsWorkbench({
                           >
                             Reason
                           </label>
-                          <textarea
+                          <AutoGrowTextarea
                             id={`edit-reason-${item.id}`}
-                            rows={2}
                             maxLength={MAX_REASON_CHARS}
                             value={editDraft.reason}
                             onChange={(event) =>
                               setEditDraft({ ...editDraft, reason: event.target.value })
                             }
-                            className="field-control mt-1 resize-y"
+                            className="mt-1"
                           />
                         </div>
 

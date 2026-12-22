@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { copyTextToClipboard } from '../lib/clipboard';
 import { formatQuestionsText, selectVisibleQuestions } from '../lib/questions';
 import type { AudiencePreset, QuestionItem, QuestionPriority } from '../lib/types';
+import { AutoGrowTextarea } from './AutoGrowTextarea';
 import { ArrowDownIcon, ArrowUpIcon, CheckIcon, CopyIcon } from './Icons';
 
 interface QuestionsPanelProps {
@@ -168,29 +169,29 @@ export function QuestionsPanel({
                   {groupItems.map((question, idx) => (
                     <li
                       key={question.id}
-                      className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-border bg-surface-subtle p-3.5"
+                      className="flex flex-col gap-2.5 rounded-[var(--radius-lg)] border border-border bg-surface-subtle p-3.5 sm:flex-row sm:items-start sm:gap-3"
                     >
-                      <span
-                        aria-hidden="true"
-                        className="mt-2.5 hidden w-6 shrink-0 font-mono text-xs tabular-nums text-ink-muted sm:inline-block"
-                      >
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
+                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="hidden h-10 w-6 shrink-0 items-center font-mono text-xs tabular-nums text-ink-muted sm:inline-flex"
+                        >
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
 
-                      <div className="min-w-0 flex-1">
-                        <label htmlFor={`question-${question.id}`} className="sr-only">
-                          {group.title} question {idx + 1}
-                        </label>
-                        <textarea
-                          id={`question-${question.id}`}
-                          rows={3}
-                          value={question.text}
-                          onChange={(event) => onUpdateQuestion(question.id, event.target.value)}
-                          className="field-control resize-y leading-relaxed"
-                        />
+                        <div className="min-w-0 flex-1">
+                          <label htmlFor={`question-${question.id}`} className="sr-only">
+                            {group.title} question {idx + 1}
+                          </label>
+                          <AutoGrowTextarea
+                            id={`question-${question.id}`}
+                            value={question.text}
+                            onChange={(event) => onUpdateQuestion(question.id, event.target.value)}
+                          />
+                        </div>
                       </div>
 
-                      <div className="flex shrink-0 flex-col gap-1.5">
+                      <div className="flex shrink-0 flex-row gap-1.5 self-end sm:self-start">
                         <button
                           type="button"
                           onClick={() => onMoveQuestion(question.id, 'up')}
