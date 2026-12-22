@@ -44,6 +44,7 @@ export interface BriefSection {
     | 'dates'
     | 'responsibilities'
     | 'content'
+    | 'budget'
     | 'other';
   readonly heading: string;
   readonly entries: readonly string[];

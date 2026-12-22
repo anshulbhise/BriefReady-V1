@@ -10,6 +10,7 @@ const SECTION_DEFINITIONS: readonly { readonly id: SectionId; readonly heading: 
   { id: 'dates', heading: 'Dates' },
   { id: 'responsibilities', heading: 'Responsibilities' },
   { id: 'content', heading: 'Content' },
+  { id: 'budget', heading: 'Budget' },
   { id: 'other', heading: 'Other' },
 ];
 
@@ -27,12 +28,21 @@ function categoryToSection(category: ReviewCategory): SectionId {
       return 'responsibilities';
     case 'content':
       return 'content';
+    case 'budget':
+      return 'budget';
     case 'design':
     case 'technical':
-    case 'budget':
     case 'other':
       return 'other';
   }
+}
+
+function normaliseForCompare(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[“”"'‘’`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function formatConfirmedEntry(item: EditableReviewItem): string {
@@ -40,8 +50,14 @@ function formatConfirmedEntry(item: EditableReviewItem): string {
   if (answer && answer.length > 0) {
     return `${item.title}: ${answer}`;
   }
-  if (item.quote !== null && item.quote.trim().length > 0) {
-    return `${item.title} (“${item.quote.trim()}”)`;
+  const quote = item.quote?.trim();
+  if (quote && quote.length > 0) {
+    const normTitle = normaliseForCompare(item.title);
+    const normQuote = normaliseForCompare(quote);
+    if (normQuote.length === 0 || normTitle === normQuote || normTitle.includes(normQuote)) {
+      return item.title;
+    }
+    return `${item.title} (“${quote}”)`;
   }
   return item.title;
 }

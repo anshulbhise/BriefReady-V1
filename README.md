@@ -61,7 +61,8 @@ flowchart LR
 - **Safe fallback:** On runtime AI failure (timeout, 5xx, invalid JSON, network error), `/api/analyze` returns rules-only items with `meta.aiUsed: false` and a warning that missing decisions could not be determined.
 - **No production mock switch:** Test doubles are injected only via `createAnalyzeHandler(deps)` inside tests and `scripts/run-fixtures.mjs`.
 - **Single-command local dev without extra deps:** A dev-only Vite middleware plugin (`apply: 'serve'`) in `vite.config.ts` routes `/api/health` and `/api/analyze` on the same origin as the SPA and is omitted from production builds.
-- **Zero-storage privacy:** No database, cookies, `localStorage`, `sessionStorage`, analytics, or request-body logging.
+- **Zero-storage privacy & no live learning:** No database, cookies, `localStorage`, `sessionStorage`, analytics, or request-body logging. Few-shot examples in `src/server/analysis/examples.ts` are static developer-written samples; **nothing learns from live users** and pasted text is never logged, stored, or reused.
+- **Project-type applicability:** `shared/catalogue.ts` maps each `projectType` (`website`, `web_app`, `mobile_app`, `branding_logo`, `data_dashboard`, `automation`, `other`) to applicable catalogue decisions so irrelevant gaps are excluded from Missing items.
 - **Explicit `.js` ESM imports in `api/` and `shared/`:** Required for Node.js ESM (`"type": "module"`) on Vercel.
 - **Design tokens & status contract:** CSS custom properties (`src/styles/tokens.css`) with light/dark `prefers-color-scheme`, WCAG AA+ semantic text/background pairings, system font stack (no external fonts/CDNs), and icon + text label on every status.
 

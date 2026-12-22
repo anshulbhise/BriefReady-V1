@@ -214,7 +214,7 @@ describe('validateAndMergeAnalysis', () => {
     expect(result.items.filter((i) => i.label === 'missing')).toHaveLength(0);
   });
 
-  it('strips vague words from Confirmed titles and splits the vague word into an Unclear item', () => {
+  it('demotes a Confirmed item with a vague title to a single Unclear item with zero overlaps', () => {
     const original = 'Build a modern website for a bakery.';
     const result = validateAndMergeAnalysis({
       original,
@@ -234,10 +234,10 @@ describe('validateAndMergeAnalysis', () => {
       },
     });
 
-    const confirmed = result.items.find((i) => i.label === 'confirmed');
-    const unclear = result.items.find((i) => i.label === 'unclear');
-    expect(confirmed?.title).toBe('Website for a bakery');
-    expect(unclear?.quote?.toLowerCase()).toBe('modern');
+    expect(result.items).toHaveLength(1);
+    const item = result.items[0];
+    expect(item?.label).toBe('unclear');
+    expect(item?.reason.toLowerCase()).toContain('modern');
   });
 
   it('reclassifies a Confirmed item to Unclear if its title is purely a vague word', () => {

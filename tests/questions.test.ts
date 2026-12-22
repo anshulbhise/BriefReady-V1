@@ -144,7 +144,8 @@ describe('generateQuestions', () => {
     const managerAdj = adjItem
       ? (generateQuestions([adjItem], 'manager').find((q) => q.sourceItemId === 'adj1')?.text ?? '')
       : '';
-    expect(neutralFallback).toContain('"something extra special"');
+    expect(neutralFallback).toContain('"VIP checkout perk"');
+    expect(neutralFallback).not.toContain('something extra special');
     expect(teammateDate).toContain('deadline');
     expect(managerAdj).toContain('"modern"');
   });

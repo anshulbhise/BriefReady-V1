@@ -32,7 +32,7 @@ This document records what was audited, fixed, and verified in BriefReady, along
 ## Residual Risks
 
 - **In-memory rate limiting is not shared across serverless instances:** `api/_lib/rateLimit.ts` enforces `10`/minute and `100`/day per IP in process memory only. Cold starts reset counters, and multiple warm instances track independently.
-- **Pasted text is sent to a third-party AI provider:** When analysing, pasted text (and optional audience note) is transmitted to Google's Gemini API. BriefReady itself does not store or log it, but users must not paste passwords, personal data, or confidential secrets.
+- **Pasted text is sent to a third-party AI provider:** When analysing, pasted text (and optional audience note) is transmitted to Google's Gemini API. BriefReady itself does not store, log, or reuse it — nothing learns from live users, and few-shot examples in `src/server/analysis/examples.ts` are static developer-written samples. Users must not paste passwords, personal data, or confidential secrets.
 - **No authentication by design:** Both `/api/health` and `/api/analyze` are publicly reachable (protected only by same-origin check on `Origin`, input limits, and best-effort per-instance rate limiting).
 - **Prompt injection defense is defense-in-depth, not absolute:** Delimiters and system instructions reduce risk, and the quote validator drops fabricated quotes, but an LLM can still misclassify real substrings or omit/mislabel catalogue decisions.
 - **Client IP spoofing risk:** `extractClientIp` reads the first `x-forwarded-for` entry (or `x-real-ip`), which relies on the hosting platform overwriting client-supplied headers.

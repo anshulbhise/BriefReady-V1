@@ -5,8 +5,8 @@ import { createServer, loadEnv } from 'vite';
 const fixturesPath = resolve(process.cwd(), 'tests/fixtures/requests.json');
 const fixtures = JSON.parse(readFileSync(fixturesPath, 'utf-8'));
 
-const LIVE_BAKERY_REQUEST =
-  'Hi! I need a modern website for my bakery ASAP. Customers must have an online ordering form. I will send the photos when I find them.';
+const LIVE_CRUMB_REQUEST =
+  "Hey! We need a modern, clean website for our neighborhood bakery, Crumb & Co. Around 5 pages (Home, Menu, Catering, About, Contact). Customers should be able to order cakes online maybe, plus photos and stuff. Budget is $3,500 and we'd love to launch by June 15, 2026 if possible. Let us know ASAP!";
 
 const envFromFiles = loadEnv('development', process.cwd(), '');
 const liveApiKey = (process.env['GEMINI_API_KEY'] ?? envFromFiles['GEMINI_API_KEY'] ?? '').trim();
@@ -23,12 +23,25 @@ try {
   const { createRateLimiter } = await server.ssrLoadModule('/api/_lib/rateLimit.ts');
   const { findVagueTermInText } = await server.ssrLoadModule('/api/_lib/rules.ts');
 
-  console.log('Running 8 fixtures against createAnalyzeHandler (MOCKED Gemini output):');
+  console.log(
+    `Running ${fixtures.length} fixtures against createAnalyzeHandler (MOCKED Gemini output):`,
+  );
   console.log('');
   console.log(
-    ['ID'.padEnd(20), 'HTTP', 'AI', 'CONF', 'UNCL', 'MISS', 'DROP', 'TIME', 'STATUS'].join(' | '),
+    [
+      'ID'.padEnd(20),
+      'TYPE'.padEnd(14),
+      'HTTP',
+      'CONF',
+      'UNCL',
+      'MISS',
+      'DROP',
+      'OVLP',
+      'TIME',
+      'STATUS',
+    ].join(' | '),
   );
-  console.log('-'.repeat(84));
+  console.log('-'.repeat(104));
 
   let failures = 0;
 
@@ -64,9 +77,19 @@ try {
     const unclear = body.items.filter((i) => i.label === 'unclear').length;
     const missing = body.items.filter((i) => i.label === 'missing').length;
     const dropped = body.meta.droppedItems;
+    const nonMissing = body.items.filter((i) => i.label !== 'missing');
+    let overlaps = 0;
+    for (let i = 0; i < nonMissing.length; i += 1) {
+      for (let j = i + 1; j < nonMissing.length; j += 1) {
+        const a = nonMissing[i];
+        const b = nonMissing[j];
+        if (a.start < b.end && b.start < a.end) overlaps += 1;
+      }
+    }
 
     const checks = [];
     if (res.status !== 200) checks.push(`http=${res.status}`);
+    if (overlaps > 0) checks.push(`overlaps=${overlaps}`);
     if (fixture.expected.minConfirmed !== undefined && confirmed < fixture.expected.minConfirmed) {
       checks.push(`confirmed<${fixture.expected.minConfirmed}`);
     }
@@ -95,12 +118,13 @@ try {
     console.log(
       [
         fixture.id.padEnd(20),
+        String(body.meta.projectType ?? '-').padEnd(14),
         String(res.status).padStart(4),
-        String(body.meta.aiUsed).padEnd(5),
         String(confirmed).padStart(4),
         String(unclear).padStart(4),
         String(missing).padStart(4),
         String(dropped).padStart(4),
+        String(overlaps).padStart(4),
         `${elapsedMs}ms`.padStart(6),
         ok ? 'PASS' : `FAIL (${checks.join(', ')})`,
       ].join(' | '),
@@ -108,7 +132,7 @@ try {
   }
 
   console.log('');
-  console.log('Live AI expectations check — bakery request:');
+  console.log('Live AI regression check — Crumb & Co. bakery request:');
 
   if (!liveApiKey || !liveModel) {
     console.log('  SKIPPED (GEMINI_API_KEY or GEMINI_MODEL not set in environment / .env.local)');
@@ -131,7 +155,7 @@ try {
             'content-type': 'application/json',
             origin: 'https://briefready.local',
           },
-          body: JSON.stringify({ request: LIVE_BAKERY_REQUEST }),
+          body: JSON.stringify({ request: LIVE_CRUMB_REQUEST }),
         }),
       );
       const elapsedMs = (performance.now() - started).toFixed(1);
@@ -139,63 +163,113 @@ try {
       const items = liveBody.items ?? [];
 
       console.log(
-        `  HTTP ${liveRes.status} | aiUsed=${liveBody.meta?.aiUsed} | aiStatus=${liveBody.meta?.aiStatus} | dropped=${liveBody.meta?.droppedItems} | time=${elapsedMs}ms`,
+        `  HTTP ${liveRes.status} | projectType=${liveBody.meta?.projectType ?? '-'} | aiUsed=${liveBody.meta?.aiUsed} | aiStatus=${liveBody.meta?.aiStatus} | dropped=${liveBody.meta?.droppedItems} | items=${items.length} | time=${elapsedMs}ms`,
       );
 
-      const hasQuoteWithLabel = (needle, label) =>
-        items.some(
-          (item) =>
-            item.label === label &&
-            typeof item.quote === 'string' &&
-            item.quote.toLowerCase().includes(needle.toLowerCase()),
-        );
+      if (!liveBody.meta?.aiUsed) {
+        console.log('  SKIPPED assertions (live AI unavailable right now)');
+      } else {
+        const nonMissing = items.filter((item) => item.label !== 'missing');
+        let overlaps = 0;
+        for (let i = 0; i < nonMissing.length; i += 1) {
+          for (let j = i + 1; j < nonMissing.length; j += 1) {
+            if (
+              nonMissing[i].start < nonMissing[j].end &&
+              nonMissing[j].start < nonMissing[i].end
+            ) {
+              overlaps += 1;
+            }
+          }
+        }
+        const quoteLowerSet = new Set(nonMissing.map((i) => (i.quote ?? '').toLowerCase()));
+        const hasMissing = (decisionId) =>
+          items.some((item) => item.label === 'missing' && item.decisionId === decisionId);
+        const vagueConfirmedTitles = items
+          .filter((item) => item.label === 'confirmed' && findVagueTermInText(item.title) !== null)
+          .map((item) => item.title);
 
-      const hasMissingDecision = (decisionId) =>
-        items.some((item) => item.label === 'missing' && item.decisionId === decisionId);
+        const expectations = [
+          {
+            name: 'projectType is website',
+            pass: liveBody.meta?.projectType === 'website',
+          },
+          {
+            name: 'zero overlapping non-Missing items',
+            pass: overlaps === 0,
+            detail: overlaps > 0 ? `overlaps=${overlaps}` : undefined,
+          },
+          {
+            name: 'pages Confirmed with "Around 5" hedge kept in title',
+            pass: items.some(
+              (i) =>
+                i.label === 'confirmed' &&
+                i.decisionId === 'pages_screens' &&
+                /around\s+5/i.test(i.title),
+            ),
+          },
+          {
+            name: 'budget $3,500 is Confirmed',
+            pass: items.some(
+              (i) =>
+                i.label === 'confirmed' &&
+                i.category === 'budget' &&
+                (i.quote ?? '').includes('$3,500'),
+            ),
+          },
+          {
+            name: 'single Unclear design item covering modern & clean',
+            pass:
+              items.filter((i) => i.category === 'design' && i.label === 'unclear').length === 1,
+          },
+          {
+            name: 'online cake ordering ("maybe") is Unclear',
+            pass: items.some(
+              (i) => i.label === 'unclear' && (i.quote ?? '').toLowerCase().includes('order cakes'),
+            ),
+          },
+          {
+            name: 'launch date ("if possible") is Unclear',
+            pass: items.some(
+              (i) =>
+                i.label === 'unclear' && (i.quote ?? '').toLowerCase().includes('june 15, 2026'),
+            ),
+          },
+          {
+            name: 'no noise items ("We need", "Hey!", "ASAP", bakery name as audience)',
+            pass:
+              !quoteLowerSet.has('we need') &&
+              !quoteLowerSet.has('hey!') &&
+              !items.some(
+                (i) => i.label !== 'missing' && (i.quote ?? '').trim().toLowerCase() === 'asap',
+              ) &&
+              !items.some((i) => i.decisionId === 'target_audience' && i.label !== 'missing'),
+          },
+          {
+            name: 'applicable Missing items include target_audience, definition_of_done, revision_rounds, decision_maker, hosting_domain, post_launch_support',
+            pass:
+              hasMissing('target_audience') &&
+              hasMissing('definition_of_done') &&
+              hasMissing('revision_rounds') &&
+              hasMissing('decision_maker') &&
+              hasMissing('hosting_domain') &&
+              hasMissing('post_launch_support'),
+          },
+          {
+            name: 'no Confirmed title contains a vague term',
+            pass: vagueConfirmedTitles.length === 0,
+            detail:
+              vagueConfirmedTitles.length > 0
+                ? `found: ${vagueConfirmedTitles.join(', ')}`
+                : undefined,
+          },
+        ];
 
-      const vagueConfirmedTitles = items
-        .filter((item) => item.label === 'confirmed' && findVagueTermInText(item.title) !== null)
-        .map((item) => item.title);
-
-      const expectations = [
-        {
-          name: '"online ordering form" is Confirmed',
-          pass: hasQuoteWithLabel('online ordering form', 'confirmed'),
-        },
-        {
-          name: '"modern" is Unclear',
-          pass: hasQuoteWithLabel('modern', 'unclear'),
-        },
-        {
-          name: '"ASAP" is Unclear',
-          pass: hasQuoteWithLabel('ASAP', 'unclear'),
-        },
-        {
-          name: '"when I find them" is Unclear',
-          pass: hasQuoteWithLabel('when I find them', 'unclear'),
-        },
-        {
-          name: 'pages, payment and definition of done are Missing',
-          pass:
-            hasMissingDecision('pages_screens') &&
-            hasMissingDecision('budget_payment') &&
-            hasMissingDecision('definition_of_done'),
-        },
-        {
-          name: 'no Confirmed title contains a vague term',
-          pass: vagueConfirmedTitles.length === 0,
-          detail:
-            vagueConfirmedTitles.length > 0
-              ? `found: ${vagueConfirmedTitles.join(', ')}`
-              : undefined,
-        },
-      ];
-
-      for (const exp of expectations) {
-        const suffix = exp.detail ? ` (${exp.detail})` : '';
-        console.log(`  [${exp.pass ? 'PASS' : 'FAIL'}] ${exp.name}${suffix}`);
-        if (!exp.pass) {
-          failures += 1;
+        for (const exp of expectations) {
+          const suffix = exp.detail ? ` (${exp.detail})` : '';
+          console.log(`  [${exp.pass ? 'PASS' : 'FAIL'}] ${exp.name}${suffix}`);
+          if (!exp.pass) {
+            failures += 1;
+          }
         }
       }
     } finally {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DECISION_IDS } from './catalogue.js';
+import { DECISION_IDS, PROJECT_TYPES } from './catalogue.js';
 
 export const REVIEW_LABELS = ['confirmed', 'unclear', 'missing'] as const;
 export const REVIEW_CATEGORIES = [
@@ -15,7 +15,7 @@ export const REVIEW_CATEGORIES = [
   'other',
 ] as const;
 export const REVIEW_SOURCES = ['request', 'user'] as const;
-export const DECISION_STATUSES = ['settled', 'vague', 'not_stated'] as const;
+export const DECISION_STATUSES = ['settled', 'vague', 'not_stated', 'not_applicable'] as const;
 export const AI_FAILURE_CODES = [
   'key_missing',
   'model_not_found',
@@ -35,10 +35,12 @@ export const MAX_AUDIENCE_WHO_CHARS = 100;
 export const MAX_AUDIENCE_PURPOSE_CHARS = 300;
 export const MAX_TITLE_CHARS = 120;
 export const MAX_REASON_CHARS = 240;
+export const MAX_QUESTION_CHARS = 200;
 export const MAX_ITEMS = 60;
 export const MAX_BODY_BYTES = 20 * 1024;
 
 export const DecisionIdSchema = z.enum(DECISION_IDS);
+export const ProjectTypeSchema = z.enum(PROJECT_TYPES);
 export const ReviewLabelSchema = z.enum(REVIEW_LABELS);
 export const ReviewCategorySchema = z.enum(REVIEW_CATEGORIES);
 export const ReviewSourceSchema = z.enum(REVIEW_SOURCES);
@@ -61,6 +63,7 @@ export const ReviewItemSchema = z
     reason: z.string().min(1).max(MAX_REASON_CHARS),
     source: ReviewSourceSchema,
     decisionId: DecisionIdSchema.nullable(),
+    question: z.string().min(1).max(MAX_QUESTION_CHARS).optional(),
   })
   .superRefine((item, ctx) => {
     if (item.label === 'missing') {
@@ -123,6 +126,7 @@ export const AnalyzeMetaSchema = z.strictObject({
   aiStatus: AiStatusCodeSchema,
   droppedItems: z.number().int().nonnegative(),
   warnings: z.array(z.string().max(MAX_REASON_CHARS)),
+  projectType: ProjectTypeSchema.optional(),
 });
 
 export const AnalyzeResponseSchema = z.strictObject({
@@ -144,6 +148,11 @@ export const AiExtractedItemSchema = z.strictObject({
     .string()
     .min(1)
     .max(MAX_REASON_CHARS * 2),
+  question: z
+    .string()
+    .max(MAX_QUESTION_CHARS * 2)
+    .nullable()
+    .optional(),
 });
 
 export const AiDecisionEntrySchema = z.strictObject({
@@ -155,9 +164,15 @@ export const AiDecisionEntrySchema = z.strictObject({
     .optional(),
   quote: z.string().max(MAX_REQUEST_CHARS).nullable(),
   reason: z.string().max(MAX_REASON_CHARS * 2),
+  question: z
+    .string()
+    .max(MAX_QUESTION_CHARS * 2)
+    .nullable()
+    .optional(),
 });
 
 export const AiRawOutputSchema = z.strictObject({
+  projectType: ProjectTypeSchema.optional(),
   items: z.array(AiExtractedItemSchema).max(100),
   decisions: z.array(AiDecisionEntrySchema).max(30),
 });

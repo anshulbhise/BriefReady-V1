@@ -174,6 +174,28 @@ function overlapsExisting(
   return spans.some((span) => start < span.end && end > span.start);
 }
 
+const REPLY_CONTEXT_REGEX =
+  /(?:let\s+(?:us|me)\s+know|get\s+back\s+to\s+(?:us|me)|reply|respond|message\s+(?:us|me)|email\s+(?:us|me)|call\s+(?:us|me)|update\s+(?:us|me)|reach\s+out|circle\s+back|send\s+(?:us|me)\s+(?:a\s+)?(?:quote|reply|response|update))\s+(?:[\w'’-]+\s+){0,2}$/i;
+
+const REPLY_TIMING_TERMS: ReadonlySet<string> = new Set(['asap', 'soon', 'quickly']);
+
+/**
+ * Returns true when a timing word (ASAP, soon, quickly) modifies a reply or
+ * communication phrase rather than a project delivery deadline.
+ */
+export function isReplyTimingContext(original: string, start: number, quote: string): boolean {
+  const lowered = quote
+    .trim()
+    .toLowerCase()
+    .replace(/[!.?,;:]+$/g, '');
+  if (!REPLY_TIMING_TERMS.has(lowered)) {
+    return REPLY_CONTEXT_REGEX.test(quote);
+  }
+  const lookbackStart = Math.max(0, start - 48);
+  const prefix = original.slice(lookbackStart, start);
+  return REPLY_CONTEXT_REGEX.test(prefix);
+}
+
 /**
  * Returns the first vague term found in `text` (preserving original casing), or null.
  */
@@ -186,6 +208,27 @@ export function findVagueTermInText(text: string): string | null {
     }
   }
   return null;
+}
+
+/**
+ * Returns all unique vague terms found in `text` (preserving first-seen casing).
+ */
+export function findAllVagueTermsInText(text: string): string[] {
+  const seen = new Set<string>();
+  const terms: string[] = [];
+  for (const rule of VAGUE_TERM_RULES) {
+    rule.pattern.lastIndex = 0;
+    let match: RegExpExecArray | null = rule.pattern.exec(text);
+    while (match !== null) {
+      const key = match[0].toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        terms.push(match[0]);
+      }
+      match = rule.pattern.exec(text);
+    }
+  }
+  return terms;
 }
 
 /**
@@ -230,6 +273,10 @@ export function runRulesEngine(original: string): ReviewItem[] {
       const normEnd = normStart + match[0].length;
       const located = mapNormRange(mapped, normStart, normEnd);
       if (located && !overlapsExisting(vagueSpans, located.start, located.end)) {
+        if (isReplyTimingContext(original, located.start, located.quote)) {
+          match = rule.pattern.exec(mapped.text);
+          continue;
+        }
         vagueSpans.push({ start: located.start, end: located.end });
         items.push({
           id: `rule-unclear-${counter}`,

@@ -151,26 +151,27 @@ const DEADLINE_OR_TIMING_REGEX = /\b(fast|quickly|asap|soon|later)\b/i;
 const CONTENT_TIMING_REGEX =
   /\b(photos?|images?|copy|content|assets?|text|when i find|send them|send the|write)\b/i;
 
-function extractShortTerm(quote: string | undefined, fallbackTitle: string): string {
-  const source = (quote && quote.trim().length > 0 ? quote : fallbackTitle)
+function cleanTitleForQuestion(title: string): string {
+  return title
+    .replace(/^unclear\s+term:\s*/i, '')
+    .replace(/\s+not\s+stated$/i, '')
     .replace(/^[“”"']+|[“”"']+$/g, '')
+    .replace(/[.,;:!?]+$/, '')
     .trim();
+}
 
-  const adjectiveMatch = VAGUE_ADJECTIVE_REGEX.exec(source);
-  if (adjectiveMatch?.[1]) {
-    return adjectiveMatch[1];
+function getValidAiQuestion(raw: string | undefined): string | undefined {
+  if (typeof raw !== 'string') {
+    return undefined;
   }
-
-  const deadlineMatch = DEADLINE_OR_TIMING_REGEX.exec(source);
-  if (deadlineMatch?.[1]) {
-    return deadlineMatch[1];
+  const cleaned = raw.replace(/\s+/g, ' ').trim();
+  if (cleaned.length < 10 || cleaned.length > 200 || !cleaned.endsWith('?')) {
+    return undefined;
   }
-
-  const words = source.split(/\s+/).filter(Boolean);
-  return words
-    .slice(0, 3)
-    .join(' ')
-    .replace(/[.,;:!?]+$/, '');
+  if (/[<>]/.test(cleaned) || /https?:\/\//i.test(cleaned)) {
+    return undefined;
+  }
+  return cleaned;
 }
 
 function buildUnclearQuestion(item: EditableReviewItem, tone: ToneSet): string {
@@ -226,16 +227,16 @@ function buildUnclearQuestion(item: EditableReviewItem, tone: ToneSet): string {
     }
   }
 
-  const shortTerm = extractShortTerm(quote, item.title);
+  const topic = cleanTitleForQuestion(item.title) || 'this item';
   switch (tone) {
     case 'client':
-      return `Could you clarify what "${shortTerm}" should include?`;
+      return `Could you clarify what "${topic}" should include?`;
     case 'teammate':
-      return `Can you confirm the exact scope for "${shortTerm}"?`;
+      return `Can you confirm the exact scope for "${topic}"?`;
     case 'manager':
-      return `What decision applies to "${shortTerm}"?`;
+      return `What decision applies to "${topic}"?`;
     case 'neutral':
-      return `What specifically should "${shortTerm}" cover?`;
+      return `What specifically should "${topic}" cover?`;
   }
 }
 
@@ -271,7 +272,10 @@ export function generateQuestions(
     }
 
     let text: string;
-    if (item.label === 'missing' && item.decisionId !== null) {
+    const aiQuestion = getValidAiQuestion(item.question);
+    if (aiQuestion !== undefined) {
+      text = aiQuestion;
+    } else if (item.label === 'missing' && item.decisionId !== null) {
       const templateSet = MISSING_DECISION_TEMPLATES[item.decisionId];
       text = templateSet?.[tone] ?? buildFallbackMissingQuestion(item, tone);
     } else if (item.label === 'unclear') {

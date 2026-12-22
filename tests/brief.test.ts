@@ -72,6 +72,7 @@ describe('buildBrief', () => {
       'Dates',
       'Responsibilities',
       'Content',
+      'Budget',
       'Other',
     ]);
 
